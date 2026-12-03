@@ -1,0 +1,35 @@
+
+========================================================================================================================
+⚠️ The current version of promptfoo 0.126.0 is lower than the latest available version 0.127.0.
+
+Please run npx promptfoo@latest or npm install -g promptfoo@latest to update.
+========================================================================================================================
+
+Cache is disabled.
+Starting evaluation eval-zuW-2026-12-03T03:33:18
+Running 120 test cases (up to 4 at a time)...
+temperature is deprecated on Claude Sonnet 5.5 and will be omitted (along with top_p and top_k). Remove these sampling parameters from your config (or unset ANTHROPIC_TEMPERATURE) to silence this warning.
+temperature is deprecated on Claude Haiku 5.5 and will be omitted (along with top_p and top_k). Remove these sampling parameters from your config (or unset ANTHROPIC_TEMPERATURE) to silence this warning.
+✓ Eval complete (ID: eval-zuW-2026-12-03T03:33:18)
+
+» View results: promptfoo view
+» Share with your team: https://promptfoo.app
+» Feedback: https://promptfoo.dev/feedback
+
+Total Tokens: 376,148
+  Provider: 376,148 (347,190 prompt, 28,958 completion, 10,961 reasoning)
+
+Providers:
+  anthropic:messages:claude-haiku-5-5: 191,065 (60 requests; 173,595 prompt, 17,470 completion, 8,009 reasoning)
+  anthropic:messages:claude-sonnet-5-5: 185,083 (60 requests; 173,595 prompt, 11,488 completion, 2,952 reasoning)
+
+Repeat stability:
+  40 repeated groups; 0 unstable
+
+Results:
+  ✓ 120 passed (100%)
+  0 failed (0%)
+  0 errors (0%)
+Duration: 1m 10s (concurrency: 4)
+
+Writing output to results/run3_hard.json
