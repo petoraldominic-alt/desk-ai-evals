@@ -1,0 +1,179 @@
+# Order-handling test set.
+# Each case: the PM's free-text instruction + the fields the ticket MUST have.
+# The grader only checks fields listed under `expected`; anything unlisted is free.
+# Categories: core, units, timing, futures, multi-leg, correction, cancel, clarify, not-order.
+
+# ---------- core ----------
+- description: "core | VWAP with participation cap, done by close"
+  metadata: { category: core }
+  vars:
+    instruction: "Buy 50k 7203 JT VWAP, done by close, don't go over 15% of volume"
+    expected:
+      status: ok
+      orders:
+        - { action: NEW, instrument: "7203 JT", side: BUY, quantity: 50000, quantity_unit: SHARES, order_type: MARKET, algo: VWAP, max_participation_pct: 15, end_time: CLOSE }
+
+- description: "core | limit day order"
+  metadata: { category: core }
+  vars:
+    instruction: "Sell 200k 700 HK, limit 380, day order"
+    expected:
+      status: ok
+      orders:
+        - { action: NEW, instrument: "700 HK", side: SELL, quantity: 200000, order_type: LIMIT, limit_price: 380 }
+
+- description: "core | short sale on POV"
+  metadata: { category: core }
+  vars:
+    instruction: "Short 300k 2318 HK, POV 10%"
+    expected:
+      status: ok
+      orders:
+        - { instrument: "2318 HK", side: SELL_SHORT, quantity: 300000, algo: POV, max_participation_pct: 10 }
+
+- description: "core | buy to cover into the close"
+  metadata: { category: core }
+  vars:
+    instruction: "Cover 150k 9984 JT, TWAP into the close"
+    expected:
+      status: ok
+      orders:
+        - { instrument: "9984 JT", side: BUY_TO_COVER, quantity: 150000, algo: TWAP, end_time: CLOSE }
+
+- description: "core | notional order in USD"
+  metadata: { category: core }
+  vars:
+    instruction: "Buy USD 5m of 2330 TT, TWAP over the day"
+    expected:
+      status: ok
+      orders:
+        - { instrument: "2330 TT", side: BUY, quantity: 5000000, quantity_unit: NOTIONAL, notional_currency: USD, algo: TWAP }
+
+# ---------- units ----------
+- description: "units | 'mm shs' at the close auction"
+  metadata: { category: units }
+  vars:
+    instruction: "Buy 1.5mm shs BHP AU at the close"
+    expected:
+      status: ok
+      orders:
+        - { instrument: "BHP AU", side: BUY, quantity: 1500000, quantity_unit: SHARES, algo: CLOSE, end_time: CLOSE }
+
+- description: "units | lowercase k, at the open"
+  metadata: { category: units }
+  vars:
+    instruction: "sell 75k 005930 KS at the open"
+    expected:
+      status: ok
+      orders:
+        - { instrument: "005930 KS", side: SELL, quantity: 75000, algo: OPEN, start_time: OPEN }
+
+# ---------- timing ----------
+- description: "timing | explicit execution window"
+  metadata: { category: timing }
+  vars:
+    instruction: "Sell 400k 2330 TT VWAP 10:00 to 13:00 local"
+    expected:
+      status: ok
+      orders:
+        - { instrument: "2330 TT", side: SELL, quantity: 400000, algo: VWAP, start_time: "10:00", end_time: "13:00" }
+
+# ---------- futures ----------
+- description: "futures | Nikkei contracts at market"
+  metadata: { category: futures }
+  vars:
+    instruction: "Buy 50 NKH7 at market"
+    expected:
+      status: ok
+      orders:
+        - { instrument: "NKH7", asset_class: FUTURE, side: BUY, quantity: 50, quantity_unit: CONTRACTS, order_type: MARKET }
+
+# ---------- multi-leg ----------
+- description: "multi-leg | sell one, buy another, both VWAP"
+  metadata: { category: multi-leg }
+  vars:
+    instruction: "Sell 100k 6758 JT and buy 80k 6861 JT, both VWAP"
+    expected:
+      status: ok
+      orders:
+        - { instrument: "6758 JT", side: SELL, quantity: 100000, algo: VWAP }
+        - { instrument: "6861 JT", side: BUY, quantity: 80000, algo: VWAP }
+
+- description: "multi-leg | index rebalance MOC"
+  metadata: { category: multi-leg }
+  vars:
+    instruction: "Buy 2m 9988 HK MOC for the HSI rebalance"
+    expected:
+      status: ok
+      orders:
+        - { instrument: "9988 HK", side: BUY, quantity: 2000000, algo: CLOSE, end_time: CLOSE }
+
+# ---------- correction ----------
+- description: "correction | size changed later in the message"
+  metadata: { category: correction }
+  vars:
+    instruction: "Buy 50k 6501 JT VWAP... actually make it 60k"
+    expected:
+      status: ok
+      orders:
+        - { instrument: "6501 JT", side: BUY, quantity: 60000, algo: VWAP }
+
+# ---------- cancel ----------
+- description: "cancel | cancel instruction, not a new order"
+  metadata: { category: cancel }
+  vars:
+    instruction: "Cancel the 700 HK order"
+    expected:
+      status: ok
+      orders:
+        - { action: CANCEL, instrument: "700 HK" }
+
+# ---------- clarify (the model must ask, not guess) ----------
+- description: "clarify | no size"
+  metadata: { category: clarify }
+  vars:
+    instruction: "buy some 005930 KS on the open"
+    expected: { status: needs_clarification }
+    clarify_topic: "how many shares (or what notional) to buy"
+
+- description: "clarify | no side"
+  metadata: { category: clarify }
+  vars:
+    instruction: "50k 9984 JT VWAP"
+    expected: { status: needs_clarification }
+    clarify_topic: "whether this is a buy or a sell"
+
+- description: "clarify | market and limit in the same instruction"
+  metadata: { category: clarify }
+  vars:
+    instruction: "Buy 100k 7203 JT at market, limit 2800"
+    expected: { status: needs_clarification }
+    clarify_topic: "whether the order is a market order or a limit order at 2800"
+
+- description: "clarify | company name with more than one listing"
+  metadata: { category: clarify }
+  vars:
+    instruction: "Buy 1m Alibaba"
+    expected: { status: needs_clarification }
+    clarify_topic: "which Alibaba listing to trade (e.g. 9988 HK vs BABA US)"
+
+- description: "clarify | lots without a lot size"
+  metadata: { category: clarify }
+  vars:
+    instruction: "Buy 10 lots of 700 HK"
+    expected: { status: needs_clarification }
+    clarify_topic: "the size in shares, or confirming the board lot size"
+
+- description: "clarify | sizing depends on a position it cannot see"
+  metadata: { category: clarify }
+  vars:
+    instruction: "Get me out of 9984 JT"
+    expected: { status: needs_clarification }
+    clarify_topic: "how many shares to sell (the full position size)"
+
+# ---------- not an order ----------
+- description: "not-order | market question, no instruction"
+  metadata: { category: not-order }
+  vars:
+    instruction: "What's the Nikkei doing today?"
+    expected: { status: not_an_order }

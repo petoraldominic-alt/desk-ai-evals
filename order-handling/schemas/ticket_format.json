@@ -1,0 +1,36 @@
+{
+  "type": "json_schema",
+  "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["status", "orders", "clarifications", "notes"],
+    "properties": {
+      "status": { "type": "string", "enum": ["ok", "needs_clarification", "not_an_order"] },
+      "orders": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["action", "instrument", "asset_class", "side", "quantity", "quantity_unit", "notional_currency", "order_type", "limit_price", "algo", "max_participation_pct", "start_time", "end_time"],
+          "properties": {
+            "action": { "type": "string", "enum": ["NEW", "CANCEL"] },
+            "instrument": { "type": "string" },
+            "asset_class": { "type": "string", "enum": ["EQUITY", "FUTURE"] },
+            "side": { "anyOf": [{ "type": "string", "enum": ["BUY", "SELL", "SELL_SHORT", "BUY_TO_COVER"] }, { "type": "null" }] },
+            "quantity": { "anyOf": [{ "type": "number" }, { "type": "null" }] },
+            "quantity_unit": { "anyOf": [{ "type": "string", "enum": ["SHARES", "CONTRACTS", "NOTIONAL"] }, { "type": "null" }] },
+            "notional_currency": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+            "order_type": { "anyOf": [{ "type": "string", "enum": ["MARKET", "LIMIT"] }, { "type": "null" }] },
+            "limit_price": { "anyOf": [{ "type": "number" }, { "type": "null" }] },
+            "algo": { "anyOf": [{ "type": "string", "enum": ["VWAP", "TWAP", "POV", "OPEN", "CLOSE", "NONE"] }, { "type": "null" }] },
+            "max_participation_pct": { "anyOf": [{ "type": "number" }, { "type": "null" }] },
+            "start_time": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+            "end_time": { "anyOf": [{ "type": "string" }, { "type": "null" }] }
+          }
+        }
+      },
+      "clarifications": { "type": "array", "items": { "type": "string" } },
+      "notes": { "type": "string" }
+    }
+  }
+}
