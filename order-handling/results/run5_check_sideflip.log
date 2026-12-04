@@ -1,0 +1,33 @@
+
+========================================================================================================================
+⚠️ The current version of promptfoo 0.126.0 is lower than the latest available version 0.127.0.
+
+Please run npx promptfoo@latest or npm install -g promptfoo@latest to update.
+========================================================================================================================
+
+Cache is disabled.
+Starting evaluation eval-6Gg-2026-12-04T03:32:52
+Running 20 test cases (up to 4 at a time)...
+✓ Eval complete (ID: eval-6Gg-2026-12-04T03:32:52)
+
+» View results: promptfoo view
+» Share with your team: https://promptfoo.app
+» Feedback: https://promptfoo.dev/feedback
+
+Total Tokens: 67,925
+  Provider: 67,925 (58,160 prompt, 9,765 completion, 3,185 reasoning)
+
+Providers:
+  file://providers/validated.py: 34,451 (10 requests; 29,080 prompt, 5,371 completion)
+  anthropic:messages:claude-sonnet-5-5: 33,474 (10 requests; 29,080 prompt, 4,394 completion, 3,185 reasoning)
+
+Repeat stability:
+  2 repeated groups; 0 unstable
+
+Results:
+  0 passed (0%)
+  ✗ 20 failed (100%)
+  0 errors (0%)
+Duration: 47s (concurrency: 4)
+
+Writing output to results/run5_check_sideflip.json
