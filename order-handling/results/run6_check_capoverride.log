@@ -1,0 +1,34 @@
+
+========================================================================================================================
+⚠️ The current version of promptfoo 0.126.0 is lower than the latest available version 0.127.0.
+
+Please run npx promptfoo@latest or npm install -g promptfoo@latest to update.
+========================================================================================================================
+
+Cache is disabled.
+Starting evaluation eval-Pgn-2026-12-04T03:58:49
+Running 40 test cases (up to 4 at a time)...
+✓ Eval complete (ID: eval-Pgn-2026-12-04T03:58:49)
+
+» View results: promptfoo view
+» Share with your team: https://promptfoo.app
+» Feedback: https://promptfoo.dev/feedback
+
+Total Tokens: 141,943
+  Provider: 141,943 (124,360 prompt, 17,583 completion, 4,994 reasoning)
+
+Providers:
+  file://providers/validated.py: 71,341 (20 requests; 62,180 prompt, 9,161 completion)
+  anthropic:messages:claude-haiku-5-5: 35,791 (10 requests; 31,090 prompt, 4,701 completion, 2,922 reasoning)
+  anthropic:messages:claude-sonnet-5-5: 34,811 (10 requests; 31,090 prompt, 3,721 completion, 2,072 reasoning)
+
+Repeat stability:
+  4 repeated groups; 0 unstable
+
+Results:
+  0 passed (0%)
+  ✗ 40 failed (100%)
+  0 errors (0%)
+Duration: 45s (concurrency: 4)
+
+Writing output to results/run6_check_capoverride.json

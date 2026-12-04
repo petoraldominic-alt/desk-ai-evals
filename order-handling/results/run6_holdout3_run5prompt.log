@@ -1,0 +1,35 @@
+
+========================================================================================================================
+⚠️ The current version of promptfoo 0.126.0 is lower than the latest available version 0.127.0.
+
+Please run npx promptfoo@latest or npm install -g promptfoo@latest to update.
+========================================================================================================================
+
+Cache is disabled.
+Starting evaluation eval-ham-2026-12-04T03:53:53
+Running 120 test cases (up to 4 at a time)...
+✓ Eval complete (ID: eval-ham-2026-12-04T03:53:53)
+
+» View results: promptfoo view
+» Share with your team: https://promptfoo.app
+» Feedback: https://promptfoo.dev/feedback
+
+Total Tokens: 394,069
+  Provider: 394,069 (349,362 prompt, 44,707 completion, 24,122 reasoning)
+
+Providers:
+  anthropic:messages:claude-haiku-5-5: 200,496 (60 requests; 174,681 prompt, 25,815 completion, 15,124 reasoning)
+  anthropic:messages:claude-sonnet-5-5: 193,573 (60 requests; 174,681 prompt, 18,892 completion, 8,998 reasoning)
+
+Repeat stability:
+  40 repeated groups; 2 unstable
+  ⚠ ok | cap as a share of ADV: 2/3 passed across 3 runs; 95% CI 20.8%–93.9%
+  ⚠ ask | cap given only as 'the usual': 2/3 passed across 3 runs; 95% CI 20.8%–93.9%
+
+Results:
+  ✓ 115 passed (95.83%)
+  ✗ 5 failed (4.17%)
+  0 errors (0%)
+Duration: 1m 28s (concurrency: 4)
+
+Writing output to results/run6_holdout3_run5prompt.json

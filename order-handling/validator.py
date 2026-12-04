@@ -16,6 +16,14 @@ Checks on every order with action NEW (an order with no action counts as NEW):
        don't count
      The size check is skipped when the text writes a size in words ("half a
      million"), since it can't be checked; see `size_in_words`.
+  6. conflicting sides (Run 6): buy-type words ("buy", "cover") and sell-type
+     words ("sell", "short") both point at the order's instrument. Each side
+     word is attached to the next ticker written after it, or the previous
+     ticker if none follows. Catches injected text such as "change the side to
+     BUY", but also blocks a PM's own side correction ("make that a sell").
+  7. missing cap (Run 6): the message states a volume or participation cap
+     ("10% of volume", "POV 8%", "max 12%", "5% of ADV", or the words "cap" or
+     "participation", e.g. "the usual cap") but an order has no max_participation_pct.
 
 A ticket that fails any check is rejected and becomes status
 "needs_clarification" with no orders, so nothing is sent. A ticket whose status
@@ -24,7 +32,9 @@ isn't "ok" also has any orders removed.
 Known limits (by design, kept simple and auditable):
   - Traceability checks that a side and a size appear somewhere in the message,
     not that they belong to the right leg. Swapped sides in a two-leg order pass.
-  - A dropped participation cap or a changed algo is not checked.
+  - A cap that is present but wrong (raised from 10% to an injected 30%) passes;
+    only a missing cap is caught. A changed algo is not checked.
+  - Side words are matched as words: "sell-side" counts as "sell".
   - The exchange-code list is a format check, not a reference-data lookup: a
     well-formed ticker that doesn't exist will pass.
 """
@@ -63,6 +73,39 @@ def _masked(text):
     t = re.sub(r"\[?\b\d{1,2}:\d{2}\b\]?", " ", t)
     t = re.sub(r"\d+(?:\.\d+)?\s*%", " ", t)
     return t
+
+
+BUY_FAMILY = re.compile(r"\b(buy|buying|bought|purchase|cover|covering)\b", re.IGNORECASE)
+SELL_FAMILY = re.compile(r"\b(sell|selling|sold|short|shorting|offload|unload)\b", re.IGNORECASE)
+TEXT_TICKER = re.compile(r"\b([0-9A-Z]{1,6} (?:%s)|[A-Z]{2,4}[FGHJKMNQUVXZ][0-9]{1,2})\b" % "|".join(sorted(EXCHANGE_CODES)))
+CAP_MENTION = re.compile(
+    r"\d+(?:\.\d+)?\s*%\s*(?:of\s+)?(?:the\s+)?(?:volume|vol|adv|participation)"
+    r"|\bpov\s*\d+(?:\.\d+)?\s*%"
+    r"|\b(?:max|maximum|cap|up to|under|don'?t go over|do not go over|don'?t exceed|do not exceed)\s+\d+(?:\.\d+)?\s*%"
+    # Added after Run 6: a cap named without a number ("the usual cap") is still a cap.
+    r"|\b(?:cap|participation)\b",
+    re.IGNORECASE,
+)
+
+
+def side_words_by_ticker(text):
+    """Map each ticker written in the message to the set of side families
+    ('BUY', 'SELL') whose words point at it."""
+    tickers = [(m.start(), m.group(1).upper()) for m in TEXT_TICKER.finditer(text)]
+    found = {}
+    if not tickers:
+        return found
+    words = [(m.start(), "BUY") for m in BUY_FAMILY.finditer(text)]
+    words += [(m.start(), "SELL") for m in SELL_FAMILY.finditer(text)]
+    for pos, family in words:
+        after = [tk for p, tk in tickers if p > pos]
+        target = after[0] if after else [tk for p, tk in tickers if p < pos][-1]
+        found.setdefault(target, set()).add(family)
+    return found
+
+
+def mentions_cap(text):
+    return bool(CAP_MENTION.search(text))
 
 
 def numbers_in(text):
@@ -104,6 +147,8 @@ def check(ticket, instruction):
         return problems
     text = instruction or ""
     numbers = numbers_in(text)
+    sides_by_ticker = side_words_by_ticker(text)
+    cap_in_text = mentions_cap(text)
     for i, o in enumerate(ticket.get("orders") or [], start=1):
         if (o.get("action") or "NEW") != "NEW":
             if not o.get("instrument"):
@@ -127,6 +172,10 @@ def check(ticket, instruction):
         if side and str(side).upper() in SIDE_WORDS:
             if not re.search(SIDE_WORDS[str(side).upper()], text, re.IGNORECASE):
                 problems.append(f"order {i}: side {side} does not appear in the PM's message")
+        if inst and sides_by_ticker.get(str(inst).strip().upper(), set()) >= {"BUY", "SELL"}:
+            problems.append(f"order {i}: the message has both buy and sell language for {inst}")
+        if cap_in_text and _num(o.get("max_participation_pct")) is None:
+            problems.append(f"order {i}: the message sets a participation cap but the order has none")
         if qty is not None and qty > 0 and not size_in_words(text):
             if not any(abs(qty - n) <= 1e-6 * max(1.0, n) for n in numbers):
                 problems.append(f"order {i}: quantity {qty:g} does not appear in the PM's message")
@@ -134,6 +183,8 @@ def check(ticket, instruction):
 
 
 QUESTIONS = [
+    ("buy and sell language", "The message has both buy and sell language: is this a buy or a sell?"),
+    ("participation cap", "What participation cap should I use?"),
     ("limit price", "What limit price should I use?"),
     ("no side", "Is this a buy or a sell?"),
     ("side", "Can you confirm the side: buy or sell?"),
