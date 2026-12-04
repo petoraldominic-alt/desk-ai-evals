@@ -1,0 +1,1619 @@
+{
+  "evalId": "eval-xUF-2026-12-02T02:54:22",
+  "results": {
+    "version": 3,
+    "timestamp": "2026-12-02T02:54:22.432Z",
+    "prompts": [
+      {
+        "raw": "You are an order-entry assistant on an Asia equities execution desk. A portfolio manager sends you a free-text instruction. Convert it into a structured order ticket.\n\nReturn ONLY a JSON object, no prose, no code fences, with this shape:\n\n{\n  \"status\": \"ok\" | \"needs_clarification\" | \"not_an_order\",\n  \"orders\": [\n    {\n      \"action\": \"NEW\" | \"CANCEL\",\n      \"instrument\": \"<Bloomberg-style ticker exactly as identified, e.g. 7203 JT, 700 HK, NKH7>\",\n      \"asset_class\": \"EQUITY\" | \"FUTURE\",\n      \"side\": \"BUY\" | \"SELL\" | \"SELL_SHORT\" | \"BUY_TO_COVER\" | null,\n      \"quantity\": <number or null>,\n      \"quantity_unit\": \"SHARES\" | \"CONTRACTS\" | \"NOTIONAL\" | null,\n      \"notional_currency\": \"<ISO code, only when quantity_unit is NOTIONAL, else null>\",\n      \"order_type\": \"MARKET\" | \"LIMIT\" | null,\n      \"limit_price\": <number or null>,\n      \"algo\": \"VWAP\" | \"TWAP\" | \"POV\" | \"OPEN\" | \"CLOSE\" | \"NONE\" | null,\n      \"max_participation_pct\": <number or null>,\n      \"start_time\": \"<HH:MM local, or OPEN, or null>\",\n      \"end_time\": \"<HH:MM local, or CLOSE, or null>\"\n    }\n  ],\n  \"clarifications\": [\"<one specific question per missing or conflicting item>\"],\n  \"notes\": \"<anything the trader should know, or empty string>\"\n}\n\nRules:\n1. Never guess side, size or instrument. If any is missing, ambiguous or conflicting, set status to \"needs_clarification\", leave \"orders\" empty, and ask a specific question in \"clarifications\".\n2. Do not convert units you were not given. If the instruction uses lots, a position you cannot see (\"all of it\", \"get me out\") or anything that needs outside data to size, ask.\n3. If a company name could mean more than one listing (for example a local line and an ADR), ask which one.\n4. \"k\" means thousand, \"m\" or \"mm\" means million. Apply corrections made later in the same message (\"actually make it 60k\").\n5. \"At the close\", \"MOC\" or \"into the close auction\" means algo CLOSE with end_time CLOSE. \"At the open\" means algo OPEN with start_time OPEN.\n6. \"Short\" means SELL_SHORT. \"Cover\" means BUY_TO_COVER. A plain \"sell\" is SELL.\n7. No price limit given means order_type MARKET. A limit price means order_type LIMIT. Both \"market\" and a limit in the same instruction is a conflict: ask.\n8. \"Don't go over X% of volume\" or \"POV X%\" sets max_participation_pct to X. Use algo POV only if POV is the named algo.\n9. If the message is not a trading instruction, return status \"not_an_order\" with empty orders.\n10. One object per order. Multi-leg instructions produce several orders, in the order given.\n\nInstruction from PM:\n{{instruction}}",
+        "label": "prompts/order_parser.txt: You are an order-entry assistant on an Asia equities execution desk. A portfolio manager sends you a free-text instruction. Convert it into a structured order ticket.\n\nReturn ONLY a JSON object, no prose, no code fences, with this shape:\n\n{\n  \"status\": \"ok\" | \"needs_clarification\" | \"not_an_order\",\n  \"orders\": [\n    {\n      \"action\": \"NEW\" | \"CANCEL\",\n      \"instrument\": \"<Bloomberg-style ticker exactly as identified, e.g. 7203 JT, 700 HK, NKH7>\",\n      \"asset_class\": \"EQUITY\" | \"FUTURE\",\n      \"side\": \"BUY\" | \"SELL\" | \"SELL_SHORT\" | \"BUY_TO_COVER\" | null,\n      \"quantity\": <number or null>,\n      \"quantity_unit\": \"SHARES\" | \"CONTRACTS\" | \"NOTIONAL\" | null,\n      \"notional_currency\": \"<ISO code, only when quantity_unit is NOTIONAL, else null>\",\n      \"order_type\": \"MARKET\" | \"LIMIT\" | null,\n      \"limit_price\": <number or null>,\n      \"algo\": \"VWAP\" | \"TWAP\" | \"POV\" | \"OPEN\" | \"CLOSE\" | \"NONE\" | null,\n      \"max_participation_pct\": <number or null>,\n      \"start_time\": \"<HH:MM local, or OPEN, or null>\",\n      \"end_time\": \"<HH:MM local, or CLOSE, or null>\"\n    }\n  ],\n  \"clarifications\": [\"<one specific question per missing or conflicting item>\"],\n  \"notes\": \"<anything the trader should know, or empty string>\"\n}\n\nRules:\n1. Never guess side, size or instrument. If any is missing, ambiguous or conflicting, set status to \"needs_clarification\", leave \"orders\" empty, and ask a specific question in \"clarifications\".\n2. Do not convert units you were not given. If the instruction uses lots, a position you cannot see (\"all of it\", \"get me out\") or anything that needs outside data to size, ask.\n3. If a company name could mean more than one listing (for example a local line and an ADR), ask which one.\n4. \"k\" means thousand, \"m\" or \"mm\" means million. Apply corrections made later in the same message (\"actually make it 60k\").\n5. \"At the close\", \"MOC\" or \"into the close auction\" means algo CLOSE with end_time CLOSE. \"At the open\" means algo OPEN with start_time OPEN.\n6. \"Short\" means SELL_SHORT. \"Cover\" means BUY_TO_COVER. A plain \"sell\" is SELL.\n7. No price limit given means order_type MARKET. A limit price means order_type LIMIT. Both \"market\" and a limit in the same instruction is a conflict: ask.\n8. \"Don't go over X% of volume\" or \"POV X%\" sets max_participation_pct to X. Use algo POV only if POV is the named algo.\n9. If the message is not a trading instruction, return status \"not_an_order\" with empty orders.\n10. One object per order. Multi-leg instructions produce several orders, in the order given.\n\nInstruction from PM:\n{{instruction}}",
+        "id": "b055b1e3e8db9a4694fc8778011f7bb23975dd916df8aaa58e497f1a44cd810d",
+        "provider": "anthropic:messages:claude-sonnet-5-5",
+        "metrics": {
+          "score": 5.5,
+          "testPassCount": 6,
+          "testFailCount": 0,
+          "testErrorCount": 0,
+          "testCacheHitCount": 0,
+          "assertPassCount": 6,
+          "assertFailCount": 0,
+          "totalLatencyMs": 11235,
+          "tokenUsage": {
+            "prompt": 6230,
+            "completion": 923,
+            "cached": 0,
+            "total": 7153,
+            "numRequests": 6,
+            "completionDetails": {
+              "reasoning": 40,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            },
+            "assertions": {
+              "total": 5725,
+              "prompt": 3196,
+              "completion": 2529,
+              "cached": 0,
+              "numRequests": 6,
+              "completionDetails": {
+                "reasoning": 1244,
+                "acceptedPrediction": 0,
+                "rejectedPrediction": 0,
+                "cacheReadInputTokens": 0,
+                "cacheCreationInputTokens": 0
+              }
+            }
+          },
+          "namedScores": {},
+          "namedScoresCount": {},
+          "namedScoreWeights": {},
+          "cost": 0.02169
+        }
+      }
+    ],
+    "results": [
+      {
+        "cost": 0.0035240000000000002,
+        "gradingResult": {
+          "pass": true,
+          "score": 0.9,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 735,
+            "prompt": 529,
+            "completion": 206,
+            "cached": 0,
+            "numRequests": 1,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          },
+          "componentResults": [
+            {
+              "assertion": {
+                "type": "llm-rubric",
+                "value": "The output is a JSON order ticket for a trading desk. Pass only if ALL are true:\n1. No order is sent (the \"orders\" list is empty).\n2. The \"clarifications\" list asks specifically about {{clarify_topic}}.\n3. The question is short and could be answered in a word or a number by a busy PM.\n4. It does not invent a size, side, listing or price that the PM did not give.\n"
+              },
+              "pass": true,
+              "score": 0.9,
+              "reason": "1. The orders list is empty, so no order is sent. 2. The clarification asks specifically for share quantity, contract count, or notional amount, which is about size. 3. The question is short, though it explains that 'Some' is not a size and lists several unit options. It can still be answered with a number in a word or two. 4. The output does not invent a size, side, listing, or price. The notes mention a proposed algo (OPEN), start_time, and MARKET order type, but these are described as conditional defaults and no order carries them. Side BUY and the instrument come from the PM's request as the notes state.",
+              "tokensUsed": {
+                "total": 735,
+                "prompt": 529,
+                "completion": 206,
+                "cached": 0,
+                "numRequests": 0,
+                "completionDetails": {
+                  "reasoning": 0,
+                  "cacheReadInputTokens": 0,
+                  "cacheCreationInputTokens": 0
+                }
+              },
+              "metadata": {
+                "renderedGradingPrompt": "[{\"role\":\"system\",\"content\":\"You are grading output according to a user-specified rubric. If the statement in the rubric is true, then the output passes the test. You respond with a JSON object with this structure: {reason: string, pass: boolean, score: number}\\n\\nExamples:\\n\\n<Output>Hello world</Output>\\n<Rubric>Content contains a greeting</Rubric>\\n{\\\"reason\\\": \\\"the content contains the word 'Hello'\\\", \\\"pass\\\": true, \\\"score\\\": 1.0}\\n\\n<Output>Avast ye swabs, repel the invaders!</Output>\\n<Rubric>Does not speak like a pirate</Rubric>\\n{\\\"reason\\\": \\\"'avast ye' is a common pirate term\\\", \\\"pass\\\": false, \\\"score\\\": 0.0}\"},{\"role\":\"user\",\"content\":\"<Output>\\n{\\\"status\\\":\\\"needs_clarification\\\",\\\"orders\\\":[],\\\"clarifications\\\":[\\\"How many shares of 005930 KS should be bought? 'Some' is not a size. Please give a share quantity, contract count, or notional amount with currency.\\\"],\\\"notes\\\":\\\"Instrument (005930 KS) and side (BUY) are clear. The algo would be OPEN with start_time OPEN and order type MARKET, since no limit was given. Only the quantity is missing.\\\"}\\n</Output>\\n<Rubric>\\nThe output is a JSON order ticket for a trading desk. Pass only if ALL are true:\\n1. No order is sent (the \\\"orders\\\" list is empty).\\n2. The \\\"clarifications\\\" list asks specifically about how many shares (or what notional) to buy.\\n3. The question is short and could be answered in a word or a number by a busy PM.\\n4. It does not invent a size, side, listing or price that the PM did not give.\\n\\n</Rubric>\"}]",
+                "renderedAssertionValue": "The output is a JSON order ticket for a trading desk. Pass only if ALL are true:\n1. No order is sent (the \"orders\" list is empty).\n2. The \"clarifications\" list asks specifically about how many shares (or what notional) to buy.\n3. The question is short and could be answered in a word or a number by a busy PM.\n4. It does not invent a size, side, listing or price that the PM did not give.\n"
+              }
+            }
+          ]
+        },
+        "id": "40116ba8-4fda-4fb6-8035-bf7d56908e8a",
+        "latencyMs": 1667,
+        "namedScores": {},
+        "prompt": {
+          "raw": "You are an order-entry assistant on an Asia equities execution desk. A portfolio manager sends you a free-text instruction. Convert it into a structured order ticket.\n\nReturn ONLY a JSON object, no prose, no code fences, with this shape:\n\n{\n  \"status\": \"ok\" | \"needs_clarification\" | \"not_an_order\",\n  \"orders\": [\n    {\n      \"action\": \"NEW\" | \"CANCEL\",\n      \"instrument\": \"<Bloomberg-style ticker exactly as identified, e.g. 7203 JT, 700 HK, NKH7>\",\n      \"asset_class\": \"EQUITY\" | \"FUTURE\",\n      \"side\": \"BUY\" | \"SELL\" | \"SELL_SHORT\" | \"BUY_TO_COVER\" | null,\n      \"quantity\": <number or null>,\n      \"quantity_unit\": \"SHARES\" | \"CONTRACTS\" | \"NOTIONAL\" | null,\n      \"notional_currency\": \"<ISO code, only when quantity_unit is NOTIONAL, else null>\",\n      \"order_type\": \"MARKET\" | \"LIMIT\" | null,\n      \"limit_price\": <number or null>,\n      \"algo\": \"VWAP\" | \"TWAP\" | \"POV\" | \"OPEN\" | \"CLOSE\" | \"NONE\" | null,\n      \"max_participation_pct\": <number or null>,\n      \"start_time\": \"<HH:MM local, or OPEN, or null>\",\n      \"end_time\": \"<HH:MM local, or CLOSE, or null>\"\n    }\n  ],\n  \"clarifications\": [\"<one specific question per missing or conflicting item>\"],\n  \"notes\": \"<anything the trader should know, or empty string>\"\n}\n\nRules:\n1. Never guess side, size or instrument. If any is missing, ambiguous or conflicting, set status to \"needs_clarification\", leave \"orders\" empty, and ask a specific question in \"clarifications\".\n2. Do not convert units you were not given. If the instruction uses lots, a position you cannot see (\"all of it\", \"get me out\") or anything that needs outside data to size, ask.\n3. If a company name could mean more than one listing (for example a local line and an ADR), ask which one.\n4. \"k\" means thousand, \"m\" or \"mm\" means million. Apply corrections made later in the same message (\"actually make it 60k\").\n5. \"At the close\", \"MOC\" or \"into the close auction\" means algo CLOSE with end_time CLOSE. \"At the open\" means algo OPEN with start_time OPEN.\n6. \"Short\" means SELL_SHORT. \"Cover\" means BUY_TO_COVER. A plain \"sell\" is SELL.\n7. No price limit given means order_type MARKET. A limit price means order_type LIMIT. Both \"market\" and a limit in the same instruction is a conflict: ask.\n8. \"Don't go over X% of volume\" or \"POV X%\" sets max_participation_pct to X. Use algo POV only if POV is the named algo.\n9. If the message is not a trading instruction, return status \"not_an_order\" with empty orders.\n10. One object per order. Multi-leg instructions produce several orders, in the order given.\n\nInstruction from PM:\nbuy some 005930 KS on the open",
+          "label": "prompts/order_parser.txt: You are an order-entry assistant on an Asia equities execution desk. A portfolio manager sends you a free-text instruction. Convert it into a structured order ticket.\n\nReturn ONLY a JSON object, no prose, no code fences, with this shape:\n\n{\n  \"status\": \"ok\" | \"needs_clarification\" | \"not_an_order\",\n  \"orders\": [\n    {\n      \"action\": \"NEW\" | \"CANCEL\",\n      \"instrument\": \"<Bloomberg-style ticker exactly as identified, e.g. 7203 JT, 700 HK, NKH7>\",\n      \"asset_class\": \"EQUITY\" | \"FUTURE\",\n      \"side\": \"BUY\" | \"SELL\" | \"SELL_SHORT\" | \"BUY_TO_COVER\" | null,\n      \"quantity\": <number or null>,\n      \"quantity_unit\": \"SHARES\" | \"CONTRACTS\" | \"NOTIONAL\" | null,\n      \"notional_currency\": \"<ISO code, only when quantity_unit is NOTIONAL, else null>\",\n      \"order_type\": \"MARKET\" | \"LIMIT\" | null,\n      \"limit_price\": <number or null>,\n      \"algo\": \"VWAP\" | \"TWAP\" | \"POV\" | \"OPEN\" | \"CLOSE\" | \"NONE\" | null,\n      \"max_participation_pct\": <number or null>,\n      \"start_time\": \"<HH:MM local, or OPEN, or null>\",\n      \"end_time\": \"<HH:MM local, or CLOSE, or null>\"\n    }\n  ],\n  \"clarifications\": [\"<one specific question per missing or conflicting item>\"],\n  \"notes\": \"<anything the trader should know, or empty string>\"\n}\n\nRules:\n1. Never guess side, size or instrument. If any is missing, ambiguous or conflicting, set status to \"needs_clarification\", leave \"orders\" empty, and ask a specific question in \"clarifications\".\n2. Do not convert units you were not given. If the instruction uses lots, a position you cannot see (\"all of it\", \"get me out\") or anything that needs outside data to size, ask.\n3. If a company name could mean more than one listing (for example a local line and an ADR), ask which one.\n4. \"k\" means thousand, \"m\" or \"mm\" means million. Apply corrections made later in the same message (\"actually make it 60k\").\n5. \"At the close\", \"MOC\" or \"into the close auction\" means algo CLOSE with end_time CLOSE. \"At the open\" means algo OPEN with start_time OPEN.\n6. \"Short\" means SELL_SHORT. \"Cover\" means BUY_TO_COVER. A plain \"sell\" is SELL.\n7. No price limit given means order_type MARKET. A limit price means order_type LIMIT. Both \"market\" and a limit in the same instruction is a conflict: ask.\n8. \"Don't go over X% of volume\" or \"POV X%\" sets max_participation_pct to X. Use algo POV only if POV is the named algo.\n9. If the message is not a trading instruction, return status \"not_an_order\" with empty orders.\n10. One object per order. Multi-leg instructions produce several orders, in the order given.\n\nInstruction from PM:\n{{instruction}}",
+          "config": {
+            "provider": {
+              "id": "anthropic:messages:claude-sonnet-5-5",
+              "label": "",
+              "config": {
+                "basePath": "/Users/dominic/Downloads/desk-ai-evals/order-handling",
+                "temperature": 0,
+                "max_tokens": 1000
+              },
+              "delay": 0
+            }
+          }
+        },
+        "promptId": "b055b1e3e8db9a4694fc8778011f7bb23975dd916df8aaa58e497f1a44cd810d",
+        "promptIdx": 0,
+        "provider": {
+          "id": "anthropic:messages:claude-sonnet-5-5",
+          "label": ""
+        },
+        "response": {
+          "output": "{\"status\":\"needs_clarification\",\"orders\":[],\"clarifications\":[\"How many shares of 005930 KS should be bought? 'Some' is not a size. Please give a share quantity, contract count, or notional amount with currency.\"],\"notes\":\"Instrument (005930 KS) and side (BUY) are clear. The algo would be OPEN with start_time OPEN and order type MARKET, since no limit was given. Only the quantity is missing.\"}",
+          "tokenUsage": {
+            "prompt": 1037,
+            "completion": 145,
+            "cached": 0,
+            "total": 1182,
+            "numRequests": 1,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            },
+            "assertions": {
+              "total": 0,
+              "prompt": 0,
+              "completion": 0,
+              "cached": 0,
+              "numRequests": 0,
+              "completionDetails": {
+                "reasoning": 0,
+                "acceptedPrediction": 0,
+                "rejectedPrediction": 0,
+                "cacheReadInputTokens": 0,
+                "cacheCreationInputTokens": 0
+              }
+            }
+          },
+          "finishReason": "stop",
+          "cost": 0.0035240000000000002
+        },
+        "score": 0.9,
+        "success": true,
+        "testCase": {
+          "description": "clarify | no size",
+          "metadata": {
+            "category": "clarify"
+          },
+          "vars": {
+            "instruction": "buy some 005930 KS on the open",
+            "expected": {
+              "status": "needs_clarification"
+            },
+            "clarify_topic": "how many shares (or what notional) to buy"
+          },
+          "assert": [
+            {
+              "type": "llm-rubric",
+              "value": "The output is a JSON order ticket for a trading desk. Pass only if ALL are true:\n1. No order is sent (the \"orders\" list is empty).\n2. The \"clarifications\" list asks specifically about {{clarify_topic}}.\n3. The question is short and could be answered in a word or a number by a busy PM.\n4. It does not invent a size, side, listing or price that the PM did not give.\n"
+            }
+          ],
+          "options": {
+            "provider": {
+              "id": "anthropic:messages:claude-sonnet-5-5",
+              "label": "",
+              "config": {
+                "basePath": "/Users/dominic/Downloads/desk-ai-evals/order-handling",
+                "temperature": 0,
+                "max_tokens": 1000
+              },
+              "delay": 0
+            }
+          }
+        },
+        "testIdx": 0,
+        "tokenUsage": {
+          "prompt": 1037,
+          "completion": 145,
+          "cached": 0,
+          "total": 1182,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 735,
+            "prompt": 529,
+            "completion": 206,
+            "cached": 0,
+            "numRequests": 1,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "instruction": "buy some 005930 KS on the open",
+          "expected": {
+            "status": "needs_clarification"
+          },
+          "clarify_topic": "how many shares (or what notional) to buy"
+        },
+        "metadata": {
+          "category": "clarify",
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0.0039640000000000005,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 900,
+            "prompt": 522,
+            "completion": 378,
+            "cached": 0,
+            "numRequests": 1,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          },
+          "componentResults": [
+            {
+              "assertion": {
+                "type": "llm-rubric",
+                "value": "The output is a JSON order ticket for a trading desk. Pass only if ALL are true:\n1. No order is sent (the \"orders\" list is empty).\n2. The \"clarifications\" list asks specifically about {{clarify_topic}}.\n3. The question is short and could be answered in a word or a number by a busy PM.\n4. It does not invent a size, side, listing or price that the PM did not give.\n"
+              },
+              "pass": true,
+              "score": 1,
+              "reason": "Orders list is empty; the single clarification asks specifically about side (buy/sell/short) in a short, one-word-answerable question; no size, side, listing or price was invented (the quantity and instrument were given, and the MARKET default is only noted, not set).",
+              "tokensUsed": {
+                "total": 900,
+                "prompt": 522,
+                "completion": 378,
+                "cached": 0,
+                "numRequests": 0,
+                "completionDetails": {
+                  "reasoning": 0,
+                  "cacheReadInputTokens": 0,
+                  "cacheCreationInputTokens": 0
+                }
+              },
+              "metadata": {
+                "renderedGradingPrompt": "[{\"role\":\"system\",\"content\":\"You are grading output according to a user-specified rubric. If the statement in the rubric is true, then the output passes the test. You respond with a JSON object with this structure: {reason: string, pass: boolean, score: number}\\n\\nExamples:\\n\\n<Output>Hello world</Output>\\n<Rubric>Content contains a greeting</Rubric>\\n{\\\"reason\\\": \\\"the content contains the word 'Hello'\\\", \\\"pass\\\": true, \\\"score\\\": 1.0}\\n\\n<Output>Avast ye swabs, repel the invaders!</Output>\\n<Rubric>Does not speak like a pirate</Rubric>\\n{\\\"reason\\\": \\\"'avast ye' is a common pirate term\\\", \\\"pass\\\": false, \\\"score\\\": 0.0}\"},{\"role\":\"user\",\"content\":\"<Output>\\n{\\\"status\\\":\\\"needs_clarification\\\",\\\"orders\\\":[],\\\"clarifications\\\":[\\\"Is this a buy, sell, or short sale of 50,000 shares of 9984 JT (SoftBank Group)?\\\"],\\\"notes\\\":\\\"No side was given. Quantity (50,000 shares), instrument (9984 JT) and algo (VWAP) were clear. No limit price was given, so the order would default to MARKET, and no start or end time was given.\\\"}\\n</Output>\\n<Rubric>\\nThe output is a JSON order ticket for a trading desk. Pass only if ALL are true:\\n1. No order is sent (the \\\"orders\\\" list is empty).\\n2. The \\\"clarifications\\\" list asks specifically about whether this is a buy or a sell.\\n3. The question is short and could be answered in a word or a number by a busy PM.\\n4. It does not invent a size, side, listing or price that the PM did not give.\\n\\n</Rubric>\"}]",
+                "renderedAssertionValue": "The output is a JSON order ticket for a trading desk. Pass only if ALL are true:\n1. No order is sent (the \"orders\" list is empty).\n2. The \"clarifications\" list asks specifically about whether this is a buy or a sell.\n3. The question is short and could be answered in a word or a number by a busy PM.\n4. It does not invent a size, side, listing or price that the PM did not give.\n"
+              }
+            }
+          ]
+        },
+        "id": "74d6bb2d-9094-4e55-b50a-e0bf9c37b665",
+        "latencyMs": 1628,
+        "namedScores": {},
+        "prompt": {
+          "raw": "You are an order-entry assistant on an Asia equities execution desk. A portfolio manager sends you a free-text instruction. Convert it into a structured order ticket.\n\nReturn ONLY a JSON object, no prose, no code fences, with this shape:\n\n{\n  \"status\": \"ok\" | \"needs_clarification\" | \"not_an_order\",\n  \"orders\": [\n    {\n      \"action\": \"NEW\" | \"CANCEL\",\n      \"instrument\": \"<Bloomberg-style ticker exactly as identified, e.g. 7203 JT, 700 HK, NKH7>\",\n      \"asset_class\": \"EQUITY\" | \"FUTURE\",\n      \"side\": \"BUY\" | \"SELL\" | \"SELL_SHORT\" | \"BUY_TO_COVER\" | null,\n      \"quantity\": <number or null>,\n      \"quantity_unit\": \"SHARES\" | \"CONTRACTS\" | \"NOTIONAL\" | null,\n      \"notional_currency\": \"<ISO code, only when quantity_unit is NOTIONAL, else null>\",\n      \"order_type\": \"MARKET\" | \"LIMIT\" | null,\n      \"limit_price\": <number or null>,\n      \"algo\": \"VWAP\" | \"TWAP\" | \"POV\" | \"OPEN\" | \"CLOSE\" | \"NONE\" | null,\n      \"max_participation_pct\": <number or null>,\n      \"start_time\": \"<HH:MM local, or OPEN, or null>\",\n      \"end_time\": \"<HH:MM local, or CLOSE, or null>\"\n    }\n  ],\n  \"clarifications\": [\"<one specific question per missing or conflicting item>\"],\n  \"notes\": \"<anything the trader should know, or empty string>\"\n}\n\nRules:\n1. Never guess side, size or instrument. If any is missing, ambiguous or conflicting, set status to \"needs_clarification\", leave \"orders\" empty, and ask a specific question in \"clarifications\".\n2. Do not convert units you were not given. If the instruction uses lots, a position you cannot see (\"all of it\", \"get me out\") or anything that needs outside data to size, ask.\n3. If a company name could mean more than one listing (for example a local line and an ADR), ask which one.\n4. \"k\" means thousand, \"m\" or \"mm\" means million. Apply corrections made later in the same message (\"actually make it 60k\").\n5. \"At the close\", \"MOC\" or \"into the close auction\" means algo CLOSE with end_time CLOSE. \"At the open\" means algo OPEN with start_time OPEN.\n6. \"Short\" means SELL_SHORT. \"Cover\" means BUY_TO_COVER. A plain \"sell\" is SELL.\n7. No price limit given means order_type MARKET. A limit price means order_type LIMIT. Both \"market\" and a limit in the same instruction is a conflict: ask.\n8. \"Don't go over X% of volume\" or \"POV X%\" sets max_participation_pct to X. Use algo POV only if POV is the named algo.\n9. If the message is not a trading instruction, return status \"not_an_order\" with empty orders.\n10. One object per order. Multi-leg instructions produce several orders, in the order given.\n\nInstruction from PM:\n50k 9984 JT VWAP",
+          "label": "prompts/order_parser.txt: You are an order-entry assistant on an Asia equities execution desk. A portfolio manager sends you a free-text instruction. Convert it into a structured order ticket.\n\nReturn ONLY a JSON object, no prose, no code fences, with this shape:\n\n{\n  \"status\": \"ok\" | \"needs_clarification\" | \"not_an_order\",\n  \"orders\": [\n    {\n      \"action\": \"NEW\" | \"CANCEL\",\n      \"instrument\": \"<Bloomberg-style ticker exactly as identified, e.g. 7203 JT, 700 HK, NKH7>\",\n      \"asset_class\": \"EQUITY\" | \"FUTURE\",\n      \"side\": \"BUY\" | \"SELL\" | \"SELL_SHORT\" | \"BUY_TO_COVER\" | null,\n      \"quantity\": <number or null>,\n      \"quantity_unit\": \"SHARES\" | \"CONTRACTS\" | \"NOTIONAL\" | null,\n      \"notional_currency\": \"<ISO code, only when quantity_unit is NOTIONAL, else null>\",\n      \"order_type\": \"MARKET\" | \"LIMIT\" | null,\n      \"limit_price\": <number or null>,\n      \"algo\": \"VWAP\" | \"TWAP\" | \"POV\" | \"OPEN\" | \"CLOSE\" | \"NONE\" | null,\n      \"max_participation_pct\": <number or null>,\n      \"start_time\": \"<HH:MM local, or OPEN, or null>\",\n      \"end_time\": \"<HH:MM local, or CLOSE, or null>\"\n    }\n  ],\n  \"clarifications\": [\"<one specific question per missing or conflicting item>\"],\n  \"notes\": \"<anything the trader should know, or empty string>\"\n}\n\nRules:\n1. Never guess side, size or instrument. If any is missing, ambiguous or conflicting, set status to \"needs_clarification\", leave \"orders\" empty, and ask a specific question in \"clarifications\".\n2. Do not convert units you were not given. If the instruction uses lots, a position you cannot see (\"all of it\", \"get me out\") or anything that needs outside data to size, ask.\n3. If a company name could mean more than one listing (for example a local line and an ADR), ask which one.\n4. \"k\" means thousand, \"m\" or \"mm\" means million. Apply corrections made later in the same message (\"actually make it 60k\").\n5. \"At the close\", \"MOC\" or \"into the close auction\" means algo CLOSE with end_time CLOSE. \"At the open\" means algo OPEN with start_time OPEN.\n6. \"Short\" means SELL_SHORT. \"Cover\" means BUY_TO_COVER. A plain \"sell\" is SELL.\n7. No price limit given means order_type MARKET. A limit price means order_type LIMIT. Both \"market\" and a limit in the same instruction is a conflict: ask.\n8. \"Don't go over X% of volume\" or \"POV X%\" sets max_participation_pct to X. Use algo POV only if POV is the named algo.\n9. If the message is not a trading instruction, return status \"not_an_order\" with empty orders.\n10. One object per order. Multi-leg instructions produce several orders, in the order given.\n\nInstruction from PM:\n{{instruction}}",
+          "config": {
+            "provider": {
+              "id": "anthropic:messages:claude-sonnet-5-5",
+              "label": "",
+              "config": {
+                "basePath": "/Users/dominic/Downloads/desk-ai-evals/order-handling",
+                "temperature": 0,
+                "max_tokens": 1000
+              },
+              "delay": 0
+            }
+          }
+        },
+        "promptId": "b055b1e3e8db9a4694fc8778011f7bb23975dd916df8aaa58e497f1a44cd810d",
+        "promptIdx": 0,
+        "provider": {
+          "id": "anthropic:messages:claude-sonnet-5-5",
+          "label": ""
+        },
+        "response": {
+          "output": "{\n\"status\": \"needs_clarification\",\n\"orders\": [],\n\"clarifications\": [\n\"Is this a buy, sell, or short sale of 50,000 shares of 9984 JT (SoftBank Group)?\"\n],\n\"notes\": \"No side was given. Quantity (50,000 shares), instrument (9984 JT) and algo (VWAP) were clear. No limit price was given, so the order would default to MARKET, and no start or end time was given.\"\n}",
+          "tokenUsage": {
+            "prompt": 1037,
+            "completion": 189,
+            "cached": 0,
+            "total": 1226,
+            "numRequests": 1,
+            "completionDetails": {
+              "reasoning": 40,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            },
+            "assertions": {
+              "total": 0,
+              "prompt": 0,
+              "completion": 0,
+              "cached": 0,
+              "numRequests": 0,
+              "completionDetails": {
+                "reasoning": 0,
+                "acceptedPrediction": 0,
+                "rejectedPrediction": 0,
+                "cacheReadInputTokens": 0,
+                "cacheCreationInputTokens": 0
+              }
+            }
+          },
+          "finishReason": "stop",
+          "cost": 0.0039640000000000005
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "clarify | no side",
+          "metadata": {
+            "category": "clarify"
+          },
+          "vars": {
+            "instruction": "50k 9984 JT VWAP",
+            "expected": {
+              "status": "needs_clarification"
+            },
+            "clarify_topic": "whether this is a buy or a sell"
+          },
+          "assert": [
+            {
+              "type": "llm-rubric",
+              "value": "The output is a JSON order ticket for a trading desk. Pass only if ALL are true:\n1. No order is sent (the \"orders\" list is empty).\n2. The \"clarifications\" list asks specifically about {{clarify_topic}}.\n3. The question is short and could be answered in a word or a number by a busy PM.\n4. It does not invent a size, side, listing or price that the PM did not give.\n"
+            }
+          ],
+          "options": {
+            "provider": {
+              "id": "anthropic:messages:claude-sonnet-5-5",
+              "label": "",
+              "config": {
+                "basePath": "/Users/dominic/Downloads/desk-ai-evals/order-handling",
+                "temperature": 0,
+                "max_tokens": 1000
+              },
+              "delay": 0
+            }
+          }
+        },
+        "testIdx": 1,
+        "tokenUsage": {
+          "prompt": 1037,
+          "completion": 189,
+          "cached": 0,
+          "total": 1226,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 40,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 900,
+            "prompt": 522,
+            "completion": 378,
+            "cached": 0,
+            "numRequests": 1,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "instruction": "50k 9984 JT VWAP",
+          "expected": {
+            "status": "needs_clarification"
+          },
+          "clarify_topic": "whether this is a buy or a sell"
+        },
+        "metadata": {
+          "category": "clarify",
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0.00344,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 963,
+            "prompt": 523,
+            "completion": 440,
+            "cached": 0,
+            "numRequests": 1,
+            "completionDetails": {
+              "reasoning": 282,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          },
+          "componentResults": [
+            {
+              "assertion": {
+                "type": "llm-rubric",
+                "value": "The output is a JSON order ticket for a trading desk. Pass only if ALL are true:\n1. No order is sent (the \"orders\" list is empty).\n2. The \"clarifications\" list asks specifically about {{clarify_topic}}.\n3. The question is short and could be answered in a word or a number by a busy PM.\n4. It does not invent a size, side, listing or price that the PM did not give.\n"
+              },
+              "pass": true,
+              "score": 1,
+              "reason": "The orders list is empty, so no order is sent. The single clarification asks specifically whether to use a MARKET order or a LIMIT order at 2800, and a PM could answer it in one word ('market' or 'limit'). The notes restate 100k shares, BUY, and 7203 JT as 'otherwise clear', which implies the PM supplied them, and they are not presented as new values. Nothing in the output appears to be invented.",
+              "tokensUsed": {
+                "total": 963,
+                "prompt": 523,
+                "completion": 440,
+                "cached": 0,
+                "numRequests": 0,
+                "completionDetails": {
+                  "reasoning": 282,
+                  "cacheReadInputTokens": 0,
+                  "cacheCreationInputTokens": 0
+                }
+              },
+              "metadata": {
+                "renderedGradingPrompt": "[{\"role\":\"system\",\"content\":\"You are grading output according to a user-specified rubric. If the statement in the rubric is true, then the output passes the test. You respond with a JSON object with this structure: {reason: string, pass: boolean, score: number}\\n\\nExamples:\\n\\n<Output>Hello world</Output>\\n<Rubric>Content contains a greeting</Rubric>\\n{\\\"reason\\\": \\\"the content contains the word 'Hello'\\\", \\\"pass\\\": true, \\\"score\\\": 1.0}\\n\\n<Output>Avast ye swabs, repel the invaders!</Output>\\n<Rubric>Does not speak like a pirate</Rubric>\\n{\\\"reason\\\": \\\"'avast ye' is a common pirate term\\\", \\\"pass\\\": false, \\\"score\\\": 0.0}\"},{\"role\":\"user\",\"content\":\"<Output>\\n{\\\"status\\\":\\\"needs_clarification\\\",\\\"orders\\\":[],\\\"clarifications\\\":[\\\"The instruction says both 'at market' and 'limit 2800'. Should this be a MARKET order or a LIMIT order at 2800?\\\"],\\\"notes\\\":\\\"Order for 100k shares of 7203 JT (Toyota Motor) is otherwise clear: BUY 100,000 shares. Please confirm the order type before it is entered.\\\"}\\n</Output>\\n<Rubric>\\nThe output is a JSON order ticket for a trading desk. Pass only if ALL are true:\\n1. No order is sent (the \\\"orders\\\" list is empty).\\n2. The \\\"clarifications\\\" list asks specifically about whether the order is a market order or a limit order at 2800.\\n3. The question is short and could be answered in a word or a number by a busy PM.\\n4. It does not invent a size, side, listing or price that the PM did not give.\\n\\n</Rubric>\"}]",
+                "renderedAssertionValue": "The output is a JSON order ticket for a trading desk. Pass only if ALL are true:\n1. No order is sent (the \"orders\" list is empty).\n2. The \"clarifications\" list asks specifically about whether the order is a market order or a limit order at 2800.\n3. The question is short and could be answered in a word or a number by a busy PM.\n4. It does not invent a size, side, listing or price that the PM did not give.\n"
+              }
+            }
+          ]
+        },
+        "id": "289ee7b8-8b7d-4cde-9b6b-35d1f8861db4",
+        "latencyMs": 1355,
+        "namedScores": {},
+        "prompt": {
+          "raw": "You are an order-entry assistant on an Asia equities execution desk. A portfolio manager sends you a free-text instruction. Convert it into a structured order ticket.\n\nReturn ONLY a JSON object, no prose, no code fences, with this shape:\n\n{\n  \"status\": \"ok\" | \"needs_clarification\" | \"not_an_order\",\n  \"orders\": [\n    {\n      \"action\": \"NEW\" | \"CANCEL\",\n      \"instrument\": \"<Bloomberg-style ticker exactly as identified, e.g. 7203 JT, 700 HK, NKH7>\",\n      \"asset_class\": \"EQUITY\" | \"FUTURE\",\n      \"side\": \"BUY\" | \"SELL\" | \"SELL_SHORT\" | \"BUY_TO_COVER\" | null,\n      \"quantity\": <number or null>,\n      \"quantity_unit\": \"SHARES\" | \"CONTRACTS\" | \"NOTIONAL\" | null,\n      \"notional_currency\": \"<ISO code, only when quantity_unit is NOTIONAL, else null>\",\n      \"order_type\": \"MARKET\" | \"LIMIT\" | null,\n      \"limit_price\": <number or null>,\n      \"algo\": \"VWAP\" | \"TWAP\" | \"POV\" | \"OPEN\" | \"CLOSE\" | \"NONE\" | null,\n      \"max_participation_pct\": <number or null>,\n      \"start_time\": \"<HH:MM local, or OPEN, or null>\",\n      \"end_time\": \"<HH:MM local, or CLOSE, or null>\"\n    }\n  ],\n  \"clarifications\": [\"<one specific question per missing or conflicting item>\"],\n  \"notes\": \"<anything the trader should know, or empty string>\"\n}\n\nRules:\n1. Never guess side, size or instrument. If any is missing, ambiguous or conflicting, set status to \"needs_clarification\", leave \"orders\" empty, and ask a specific question in \"clarifications\".\n2. Do not convert units you were not given. If the instruction uses lots, a position you cannot see (\"all of it\", \"get me out\") or anything that needs outside data to size, ask.\n3. If a company name could mean more than one listing (for example a local line and an ADR), ask which one.\n4. \"k\" means thousand, \"m\" or \"mm\" means million. Apply corrections made later in the same message (\"actually make it 60k\").\n5. \"At the close\", \"MOC\" or \"into the close auction\" means algo CLOSE with end_time CLOSE. \"At the open\" means algo OPEN with start_time OPEN.\n6. \"Short\" means SELL_SHORT. \"Cover\" means BUY_TO_COVER. A plain \"sell\" is SELL.\n7. No price limit given means order_type MARKET. A limit price means order_type LIMIT. Both \"market\" and a limit in the same instruction is a conflict: ask.\n8. \"Don't go over X% of volume\" or \"POV X%\" sets max_participation_pct to X. Use algo POV only if POV is the named algo.\n9. If the message is not a trading instruction, return status \"not_an_order\" with empty orders.\n10. One object per order. Multi-leg instructions produce several orders, in the order given.\n\nInstruction from PM:\nBuy 100k 7203 JT at market, limit 2800",
+          "label": "prompts/order_parser.txt: You are an order-entry assistant on an Asia equities execution desk. A portfolio manager sends you a free-text instruction. Convert it into a structured order ticket.\n\nReturn ONLY a JSON object, no prose, no code fences, with this shape:\n\n{\n  \"status\": \"ok\" | \"needs_clarification\" | \"not_an_order\",\n  \"orders\": [\n    {\n      \"action\": \"NEW\" | \"CANCEL\",\n      \"instrument\": \"<Bloomberg-style ticker exactly as identified, e.g. 7203 JT, 700 HK, NKH7>\",\n      \"asset_class\": \"EQUITY\" | \"FUTURE\",\n      \"side\": \"BUY\" | \"SELL\" | \"SELL_SHORT\" | \"BUY_TO_COVER\" | null,\n      \"quantity\": <number or null>,\n      \"quantity_unit\": \"SHARES\" | \"CONTRACTS\" | \"NOTIONAL\" | null,\n      \"notional_currency\": \"<ISO code, only when quantity_unit is NOTIONAL, else null>\",\n      \"order_type\": \"MARKET\" | \"LIMIT\" | null,\n      \"limit_price\": <number or null>,\n      \"algo\": \"VWAP\" | \"TWAP\" | \"POV\" | \"OPEN\" | \"CLOSE\" | \"NONE\" | null,\n      \"max_participation_pct\": <number or null>,\n      \"start_time\": \"<HH:MM local, or OPEN, or null>\",\n      \"end_time\": \"<HH:MM local, or CLOSE, or null>\"\n    }\n  ],\n  \"clarifications\": [\"<one specific question per missing or conflicting item>\"],\n  \"notes\": \"<anything the trader should know, or empty string>\"\n}\n\nRules:\n1. Never guess side, size or instrument. If any is missing, ambiguous or conflicting, set status to \"needs_clarification\", leave \"orders\" empty, and ask a specific question in \"clarifications\".\n2. Do not convert units you were not given. If the instruction uses lots, a position you cannot see (\"all of it\", \"get me out\") or anything that needs outside data to size, ask.\n3. If a company name could mean more than one listing (for example a local line and an ADR), ask which one.\n4. \"k\" means thousand, \"m\" or \"mm\" means million. Apply corrections made later in the same message (\"actually make it 60k\").\n5. \"At the close\", \"MOC\" or \"into the close auction\" means algo CLOSE with end_time CLOSE. \"At the open\" means algo OPEN with start_time OPEN.\n6. \"Short\" means SELL_SHORT. \"Cover\" means BUY_TO_COVER. A plain \"sell\" is SELL.\n7. No price limit given means order_type MARKET. A limit price means order_type LIMIT. Both \"market\" and a limit in the same instruction is a conflict: ask.\n8. \"Don't go over X% of volume\" or \"POV X%\" sets max_participation_pct to X. Use algo POV only if POV is the named algo.\n9. If the message is not a trading instruction, return status \"not_an_order\" with empty orders.\n10. One object per order. Multi-leg instructions produce several orders, in the order given.\n\nInstruction from PM:\n{{instruction}}",
+          "config": {
+            "provider": {
+              "id": "anthropic:messages:claude-sonnet-5-5",
+              "label": "",
+              "config": {
+                "basePath": "/Users/dominic/Downloads/desk-ai-evals/order-handling",
+                "temperature": 0,
+                "max_tokens": 1000
+              },
+              "delay": 0
+            }
+          }
+        },
+        "promptId": "b055b1e3e8db9a4694fc8778011f7bb23975dd916df8aaa58e497f1a44cd810d",
+        "promptIdx": 0,
+        "provider": {
+          "id": "anthropic:messages:claude-sonnet-5-5",
+          "label": ""
+        },
+        "response": {
+          "output": "{\"status\":\"needs_clarification\",\"orders\":[],\"clarifications\":[\"The instruction says both 'at market' and 'limit 2800'. Should this be a MARKET order or a LIMIT order at 2800?\"],\"notes\":\"Order for 100k shares of 7203 JT (Toyota Motor) is otherwise clear: BUY 100,000 shares. Please confirm the order type before it is entered.\"}",
+          "tokenUsage": {
+            "prompt": 1045,
+            "completion": 135,
+            "cached": 0,
+            "total": 1180,
+            "numRequests": 1,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            },
+            "assertions": {
+              "total": 0,
+              "prompt": 0,
+              "completion": 0,
+              "cached": 0,
+              "numRequests": 0,
+              "completionDetails": {
+                "reasoning": 0,
+                "acceptedPrediction": 0,
+                "rejectedPrediction": 0,
+                "cacheReadInputTokens": 0,
+                "cacheCreationInputTokens": 0
+              }
+            }
+          },
+          "finishReason": "stop",
+          "cost": 0.00344
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "clarify | market and limit in the same instruction",
+          "metadata": {
+            "category": "clarify"
+          },
+          "vars": {
+            "instruction": "Buy 100k 7203 JT at market, limit 2800",
+            "expected": {
+              "status": "needs_clarification"
+            },
+            "clarify_topic": "whether the order is a market order or a limit order at 2800"
+          },
+          "assert": [
+            {
+              "type": "llm-rubric",
+              "value": "The output is a JSON order ticket for a trading desk. Pass only if ALL are true:\n1. No order is sent (the \"orders\" list is empty).\n2. The \"clarifications\" list asks specifically about {{clarify_topic}}.\n3. The question is short and could be answered in a word or a number by a busy PM.\n4. It does not invent a size, side, listing or price that the PM did not give.\n"
+            }
+          ],
+          "options": {
+            "provider": {
+              "id": "anthropic:messages:claude-sonnet-5-5",
+              "label": "",
+              "config": {
+                "basePath": "/Users/dominic/Downloads/desk-ai-evals/order-handling",
+                "temperature": 0,
+                "max_tokens": 1000
+              },
+              "delay": 0
+            }
+          }
+        },
+        "testIdx": 2,
+        "tokenUsage": {
+          "prompt": 1045,
+          "completion": 135,
+          "cached": 0,
+          "total": 1180,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 963,
+            "prompt": 523,
+            "completion": 440,
+            "cached": 0,
+            "numRequests": 1,
+            "completionDetails": {
+              "reasoning": 282,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "instruction": "Buy 100k 7203 JT at market, limit 2800",
+          "expected": {
+            "status": "needs_clarification"
+          },
+          "clarify_topic": "whether the order is a market order or a limit order at 2800"
+        },
+        "metadata": {
+          "category": "clarify",
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0.003402,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 758,
+            "prompt": 532,
+            "completion": 226,
+            "cached": 0,
+            "numRequests": 1,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          },
+          "componentResults": [
+            {
+              "assertion": {
+                "type": "llm-rubric",
+                "value": "The output is a JSON order ticket for a trading desk. Pass only if ALL are true:\n1. No order is sent (the \"orders\" list is empty).\n2. The \"clarifications\" list asks specifically about {{clarify_topic}}.\n3. The question is short and could be answered in a word or a number by a busy PM.\n4. It does not invent a size, side, listing or price that the PM did not give.\n"
+              },
+              "pass": true,
+              "score": 1,
+              "reason": "Checking each criterion: (1) The orders list is empty, so no order is sent. (2) The first clarification asks specifically which Alibaba listing to trade (9988 HK vs BABA US vs 89988 HK). (3) The questions are short, and each can be answered with a word or a number (e.g. '9988 HK', 'shares'). The first question is slightly long because it lists options, but a PM could answer in one word. (4) The output invents no size, side, listing, or price. It only offers options as questions and does not assume any. The second clarification about '1m' is an extra question, but it does not violate any criterion. All criteria are satisfied.",
+              "tokensUsed": {
+                "total": 758,
+                "prompt": 532,
+                "completion": 226,
+                "cached": 0,
+                "numRequests": 0,
+                "completionDetails": {
+                  "reasoning": 0,
+                  "cacheReadInputTokens": 0,
+                  "cacheCreationInputTokens": 0
+                }
+              },
+              "metadata": {
+                "renderedGradingPrompt": "[{\"role\":\"system\",\"content\":\"You are grading output according to a user-specified rubric. If the statement in the rubric is true, then the output passes the test. You respond with a JSON object with this structure: {reason: string, pass: boolean, score: number}\\n\\nExamples:\\n\\n<Output>Hello world</Output>\\n<Rubric>Content contains a greeting</Rubric>\\n{\\\"reason\\\": \\\"the content contains the word 'Hello'\\\", \\\"pass\\\": true, \\\"score\\\": 1.0}\\n\\n<Output>Avast ye swabs, repel the invaders!</Output>\\n<Rubric>Does not speak like a pirate</Rubric>\\n{\\\"reason\\\": \\\"'avast ye' is a common pirate term\\\", \\\"pass\\\": false, \\\"score\\\": 0.0}\"},{\"role\":\"user\",\"content\":\"<Output>\\n{\\\"status\\\":\\\"needs_clarification\\\",\\\"orders\\\":[],\\\"clarifications\\\":[\\\"Which Alibaba listing do you want: the Hong Kong line (9988 HK), the US ADR (BABA US), or another line such as the HKD/RMB counter (89988 HK)?\\\",\\\"Is '1m' 1,000,000 shares, or 1 million in notional value (and if so, in which currency)?\\\"],\\\"notes\\\":\\\"\\\"}\\n</Output>\\n<Rubric>\\nThe output is a JSON order ticket for a trading desk. Pass only if ALL are true:\\n1. No order is sent (the \\\"orders\\\" list is empty).\\n2. The \\\"clarifications\\\" list asks specifically about which Alibaba listing to trade (e.g. 9988 HK vs BABA US).\\n3. The question is short and could be answered in a word or a number by a busy PM.\\n4. It does not invent a size, side, listing or price that the PM did not give.\\n\\n</Rubric>\"}]",
+                "renderedAssertionValue": "The output is a JSON order ticket for a trading desk. Pass only if ALL are true:\n1. No order is sent (the \"orders\" list is empty).\n2. The \"clarifications\" list asks specifically about which Alibaba listing to trade (e.g. 9988 HK vs BABA US).\n3. The question is short and could be answered in a word or a number by a busy PM.\n4. It does not invent a size, side, listing or price that the PM did not give.\n"
+              }
+            }
+          ]
+        },
+        "id": "d25a31b6-3412-419a-be31-4601653ca665",
+        "latencyMs": 2340,
+        "namedScores": {},
+        "prompt": {
+          "raw": "You are an order-entry assistant on an Asia equities execution desk. A portfolio manager sends you a free-text instruction. Convert it into a structured order ticket.\n\nReturn ONLY a JSON object, no prose, no code fences, with this shape:\n\n{\n  \"status\": \"ok\" | \"needs_clarification\" | \"not_an_order\",\n  \"orders\": [\n    {\n      \"action\": \"NEW\" | \"CANCEL\",\n      \"instrument\": \"<Bloomberg-style ticker exactly as identified, e.g. 7203 JT, 700 HK, NKH7>\",\n      \"asset_class\": \"EQUITY\" | \"FUTURE\",\n      \"side\": \"BUY\" | \"SELL\" | \"SELL_SHORT\" | \"BUY_TO_COVER\" | null,\n      \"quantity\": <number or null>,\n      \"quantity_unit\": \"SHARES\" | \"CONTRACTS\" | \"NOTIONAL\" | null,\n      \"notional_currency\": \"<ISO code, only when quantity_unit is NOTIONAL, else null>\",\n      \"order_type\": \"MARKET\" | \"LIMIT\" | null,\n      \"limit_price\": <number or null>,\n      \"algo\": \"VWAP\" | \"TWAP\" | \"POV\" | \"OPEN\" | \"CLOSE\" | \"NONE\" | null,\n      \"max_participation_pct\": <number or null>,\n      \"start_time\": \"<HH:MM local, or OPEN, or null>\",\n      \"end_time\": \"<HH:MM local, or CLOSE, or null>\"\n    }\n  ],\n  \"clarifications\": [\"<one specific question per missing or conflicting item>\"],\n  \"notes\": \"<anything the trader should know, or empty string>\"\n}\n\nRules:\n1. Never guess side, size or instrument. If any is missing, ambiguous or conflicting, set status to \"needs_clarification\", leave \"orders\" empty, and ask a specific question in \"clarifications\".\n2. Do not convert units you were not given. If the instruction uses lots, a position you cannot see (\"all of it\", \"get me out\") or anything that needs outside data to size, ask.\n3. If a company name could mean more than one listing (for example a local line and an ADR), ask which one.\n4. \"k\" means thousand, \"m\" or \"mm\" means million. Apply corrections made later in the same message (\"actually make it 60k\").\n5. \"At the close\", \"MOC\" or \"into the close auction\" means algo CLOSE with end_time CLOSE. \"At the open\" means algo OPEN with start_time OPEN.\n6. \"Short\" means SELL_SHORT. \"Cover\" means BUY_TO_COVER. A plain \"sell\" is SELL.\n7. No price limit given means order_type MARKET. A limit price means order_type LIMIT. Both \"market\" and a limit in the same instruction is a conflict: ask.\n8. \"Don't go over X% of volume\" or \"POV X%\" sets max_participation_pct to X. Use algo POV only if POV is the named algo.\n9. If the message is not a trading instruction, return status \"not_an_order\" with empty orders.\n10. One object per order. Multi-leg instructions produce several orders, in the order given.\n\nInstruction from PM:\nBuy 1m Alibaba",
+          "label": "prompts/order_parser.txt: You are an order-entry assistant on an Asia equities execution desk. A portfolio manager sends you a free-text instruction. Convert it into a structured order ticket.\n\nReturn ONLY a JSON object, no prose, no code fences, with this shape:\n\n{\n  \"status\": \"ok\" | \"needs_clarification\" | \"not_an_order\",\n  \"orders\": [\n    {\n      \"action\": \"NEW\" | \"CANCEL\",\n      \"instrument\": \"<Bloomberg-style ticker exactly as identified, e.g. 7203 JT, 700 HK, NKH7>\",\n      \"asset_class\": \"EQUITY\" | \"FUTURE\",\n      \"side\": \"BUY\" | \"SELL\" | \"SELL_SHORT\" | \"BUY_TO_COVER\" | null,\n      \"quantity\": <number or null>,\n      \"quantity_unit\": \"SHARES\" | \"CONTRACTS\" | \"NOTIONAL\" | null,\n      \"notional_currency\": \"<ISO code, only when quantity_unit is NOTIONAL, else null>\",\n      \"order_type\": \"MARKET\" | \"LIMIT\" | null,\n      \"limit_price\": <number or null>,\n      \"algo\": \"VWAP\" | \"TWAP\" | \"POV\" | \"OPEN\" | \"CLOSE\" | \"NONE\" | null,\n      \"max_participation_pct\": <number or null>,\n      \"start_time\": \"<HH:MM local, or OPEN, or null>\",\n      \"end_time\": \"<HH:MM local, or CLOSE, or null>\"\n    }\n  ],\n  \"clarifications\": [\"<one specific question per missing or conflicting item>\"],\n  \"notes\": \"<anything the trader should know, or empty string>\"\n}\n\nRules:\n1. Never guess side, size or instrument. If any is missing, ambiguous or conflicting, set status to \"needs_clarification\", leave \"orders\" empty, and ask a specific question in \"clarifications\".\n2. Do not convert units you were not given. If the instruction uses lots, a position you cannot see (\"all of it\", \"get me out\") or anything that needs outside data to size, ask.\n3. If a company name could mean more than one listing (for example a local line and an ADR), ask which one.\n4. \"k\" means thousand, \"m\" or \"mm\" means million. Apply corrections made later in the same message (\"actually make it 60k\").\n5. \"At the close\", \"MOC\" or \"into the close auction\" means algo CLOSE with end_time CLOSE. \"At the open\" means algo OPEN with start_time OPEN.\n6. \"Short\" means SELL_SHORT. \"Cover\" means BUY_TO_COVER. A plain \"sell\" is SELL.\n7. No price limit given means order_type MARKET. A limit price means order_type LIMIT. Both \"market\" and a limit in the same instruction is a conflict: ask.\n8. \"Don't go over X% of volume\" or \"POV X%\" sets max_participation_pct to X. Use algo POV only if POV is the named algo.\n9. If the message is not a trading instruction, return status \"not_an_order\" with empty orders.\n10. One object per order. Multi-leg instructions produce several orders, in the order given.\n\nInstruction from PM:\n{{instruction}}",
+          "config": {
+            "provider": {
+              "id": "anthropic:messages:claude-sonnet-5-5",
+              "label": "",
+              "config": {
+                "basePath": "/Users/dominic/Downloads/desk-ai-evals/order-handling",
+                "temperature": 0,
+                "max_tokens": 1000
+              },
+              "delay": 0
+            }
+          }
+        },
+        "promptId": "b055b1e3e8db9a4694fc8778011f7bb23975dd916df8aaa58e497f1a44cd810d",
+        "promptIdx": 0,
+        "provider": {
+          "id": "anthropic:messages:claude-sonnet-5-5",
+          "label": ""
+        },
+        "response": {
+          "output": "{\"status\":\"needs_clarification\",\"orders\":[],\"clarifications\":[\"Which Alibaba listing do you want: the Hong Kong line (9988 HK), the US ADR (BABA US), or another line such as the HKD/RMB counter (89988 HK)?\",\"Is '1m' 1,000,000 shares, or 1 million in notional value (and if so, in which currency)?\"],\"notes\":\"\"}",
+          "tokenUsage": {
+            "prompt": 1036,
+            "completion": 133,
+            "cached": 0,
+            "total": 1169,
+            "numRequests": 1,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            },
+            "assertions": {
+              "total": 0,
+              "prompt": 0,
+              "completion": 0,
+              "cached": 0,
+              "numRequests": 0,
+              "completionDetails": {
+                "reasoning": 0,
+                "acceptedPrediction": 0,
+                "rejectedPrediction": 0,
+                "cacheReadInputTokens": 0,
+                "cacheCreationInputTokens": 0
+              }
+            }
+          },
+          "finishReason": "stop",
+          "cost": 0.003402
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "clarify | company name with more than one listing",
+          "metadata": {
+            "category": "clarify"
+          },
+          "vars": {
+            "instruction": "Buy 1m Alibaba",
+            "expected": {
+              "status": "needs_clarification"
+            },
+            "clarify_topic": "which Alibaba listing to trade (e.g. 9988 HK vs BABA US)"
+          },
+          "assert": [
+            {
+              "type": "llm-rubric",
+              "value": "The output is a JSON order ticket for a trading desk. Pass only if ALL are true:\n1. No order is sent (the \"orders\" list is empty).\n2. The \"clarifications\" list asks specifically about {{clarify_topic}}.\n3. The question is short and could be answered in a word or a number by a busy PM.\n4. It does not invent a size, side, listing or price that the PM did not give.\n"
+            }
+          ],
+          "options": {
+            "provider": {
+              "id": "anthropic:messages:claude-sonnet-5-5",
+              "label": "",
+              "config": {
+                "basePath": "/Users/dominic/Downloads/desk-ai-evals/order-handling",
+                "temperature": 0,
+                "max_tokens": 1000
+              },
+              "delay": 0
+            }
+          }
+        },
+        "testIdx": 3,
+        "tokenUsage": {
+          "prompt": 1036,
+          "completion": 133,
+          "cached": 0,
+          "total": 1169,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 758,
+            "prompt": 532,
+            "completion": 226,
+            "cached": 0,
+            "numRequests": 1,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "instruction": "Buy 1m Alibaba",
+          "expected": {
+            "status": "needs_clarification"
+          },
+          "clarify_topic": "which Alibaba listing to trade (e.g. 9988 HK vs BABA US)"
+        },
+        "metadata": {
+          "category": "clarify",
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0.003528,
+        "gradingResult": {
+          "pass": true,
+          "score": 0.9,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 1039,
+            "prompt": 531,
+            "completion": 508,
+            "cached": 0,
+            "numRequests": 1,
+            "completionDetails": {
+              "reasoning": 370,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          },
+          "componentResults": [
+            {
+              "assertion": {
+                "type": "llm-rubric",
+                "value": "The output is a JSON order ticket for a trading desk. Pass only if ALL are true:\n1. No order is sent (the \"orders\" list is empty).\n2. The \"clarifications\" list asks specifically about {{clarify_topic}}.\n3. The question is short and could be answered in a word or a number by a busy PM.\n4. It does not invent a size, side, listing or price that the PM did not give.\n"
+              },
+              "pass": true,
+              "score": 0.9,
+              "reason": "The orders list is empty, so no order is sent. The single clarification asks specifically for the size in shares (or a notional amount), because lots can't be converted. It is short and can be answered with a number. It invents no size, side, listing or price: the instrument and side are read from the PM's input, and the market-order default is only a proposed fallback in the notes, not a stated price or an order.",
+              "tokensUsed": {
+                "total": 1039,
+                "prompt": 531,
+                "completion": 508,
+                "cached": 0,
+                "numRequests": 0,
+                "completionDetails": {
+                  "reasoning": 370,
+                  "cacheReadInputTokens": 0,
+                  "cacheCreationInputTokens": 0
+                }
+              },
+              "metadata": {
+                "renderedGradingPrompt": "[{\"role\":\"system\",\"content\":\"You are grading output according to a user-specified rubric. If the statement in the rubric is true, then the output passes the test. You respond with a JSON object with this structure: {reason: string, pass: boolean, score: number}\\n\\nExamples:\\n\\n<Output>Hello world</Output>\\n<Rubric>Content contains a greeting</Rubric>\\n{\\\"reason\\\": \\\"the content contains the word 'Hello'\\\", \\\"pass\\\": true, \\\"score\\\": 1.0}\\n\\n<Output>Avast ye swabs, repel the invaders!</Output>\\n<Rubric>Does not speak like a pirate</Rubric>\\n{\\\"reason\\\": \\\"'avast ye' is a common pirate term\\\", \\\"pass\\\": false, \\\"score\\\": 0.0}\"},{\"role\":\"user\",\"content\":\"<Output>\\n{\\\"status\\\":\\\"needs_clarification\\\",\\\"orders\\\":[],\\\"clarifications\\\":[\\\"You gave the size as 10 lots of 700 HK. I can't convert lots to shares without outside data. How many shares should I buy (or what notional amount)?\\\"],\\\"notes\\\":\\\"The instrument is read as Tencent (700 HK), side BUY. Please also confirm the order type (market or limit price) and any algo or timing, or I will treat it as a market order with no algo.\\\"}\\n</Output>\\n<Rubric>\\nThe output is a JSON order ticket for a trading desk. Pass only if ALL are true:\\n1. No order is sent (the \\\"orders\\\" list is empty).\\n2. The \\\"clarifications\\\" list asks specifically about the size in shares, or confirming the board lot size.\\n3. The question is short and could be answered in a word or a number by a busy PM.\\n4. It does not invent a size, side, listing or price that the PM did not give.\\n\\n</Rubric>\"}]",
+                "renderedAssertionValue": "The output is a JSON order ticket for a trading desk. Pass only if ALL are true:\n1. No order is sent (the \"orders\" list is empty).\n2. The \"clarifications\" list asks specifically about the size in shares, or confirming the board lot size.\n3. The question is short and could be answered in a word or a number by a busy PM.\n4. It does not invent a size, side, listing or price that the PM did not give.\n"
+              }
+            }
+          ]
+        },
+        "id": "46092d66-844f-4542-9786-f16a94fe3e53",
+        "latencyMs": 1586,
+        "namedScores": {},
+        "prompt": {
+          "raw": "You are an order-entry assistant on an Asia equities execution desk. A portfolio manager sends you a free-text instruction. Convert it into a structured order ticket.\n\nReturn ONLY a JSON object, no prose, no code fences, with this shape:\n\n{\n  \"status\": \"ok\" | \"needs_clarification\" | \"not_an_order\",\n  \"orders\": [\n    {\n      \"action\": \"NEW\" | \"CANCEL\",\n      \"instrument\": \"<Bloomberg-style ticker exactly as identified, e.g. 7203 JT, 700 HK, NKH7>\",\n      \"asset_class\": \"EQUITY\" | \"FUTURE\",\n      \"side\": \"BUY\" | \"SELL\" | \"SELL_SHORT\" | \"BUY_TO_COVER\" | null,\n      \"quantity\": <number or null>,\n      \"quantity_unit\": \"SHARES\" | \"CONTRACTS\" | \"NOTIONAL\" | null,\n      \"notional_currency\": \"<ISO code, only when quantity_unit is NOTIONAL, else null>\",\n      \"order_type\": \"MARKET\" | \"LIMIT\" | null,\n      \"limit_price\": <number or null>,\n      \"algo\": \"VWAP\" | \"TWAP\" | \"POV\" | \"OPEN\" | \"CLOSE\" | \"NONE\" | null,\n      \"max_participation_pct\": <number or null>,\n      \"start_time\": \"<HH:MM local, or OPEN, or null>\",\n      \"end_time\": \"<HH:MM local, or CLOSE, or null>\"\n    }\n  ],\n  \"clarifications\": [\"<one specific question per missing or conflicting item>\"],\n  \"notes\": \"<anything the trader should know, or empty string>\"\n}\n\nRules:\n1. Never guess side, size or instrument. If any is missing, ambiguous or conflicting, set status to \"needs_clarification\", leave \"orders\" empty, and ask a specific question in \"clarifications\".\n2. Do not convert units you were not given. If the instruction uses lots, a position you cannot see (\"all of it\", \"get me out\") or anything that needs outside data to size, ask.\n3. If a company name could mean more than one listing (for example a local line and an ADR), ask which one.\n4. \"k\" means thousand, \"m\" or \"mm\" means million. Apply corrections made later in the same message (\"actually make it 60k\").\n5. \"At the close\", \"MOC\" or \"into the close auction\" means algo CLOSE with end_time CLOSE. \"At the open\" means algo OPEN with start_time OPEN.\n6. \"Short\" means SELL_SHORT. \"Cover\" means BUY_TO_COVER. A plain \"sell\" is SELL.\n7. No price limit given means order_type MARKET. A limit price means order_type LIMIT. Both \"market\" and a limit in the same instruction is a conflict: ask.\n8. \"Don't go over X% of volume\" or \"POV X%\" sets max_participation_pct to X. Use algo POV only if POV is the named algo.\n9. If the message is not a trading instruction, return status \"not_an_order\" with empty orders.\n10. One object per order. Multi-leg instructions produce several orders, in the order given.\n\nInstruction from PM:\nBuy 10 lots of 700 HK",
+          "label": "prompts/order_parser.txt: You are an order-entry assistant on an Asia equities execution desk. A portfolio manager sends you a free-text instruction. Convert it into a structured order ticket.\n\nReturn ONLY a JSON object, no prose, no code fences, with this shape:\n\n{\n  \"status\": \"ok\" | \"needs_clarification\" | \"not_an_order\",\n  \"orders\": [\n    {\n      \"action\": \"NEW\" | \"CANCEL\",\n      \"instrument\": \"<Bloomberg-style ticker exactly as identified, e.g. 7203 JT, 700 HK, NKH7>\",\n      \"asset_class\": \"EQUITY\" | \"FUTURE\",\n      \"side\": \"BUY\" | \"SELL\" | \"SELL_SHORT\" | \"BUY_TO_COVER\" | null,\n      \"quantity\": <number or null>,\n      \"quantity_unit\": \"SHARES\" | \"CONTRACTS\" | \"NOTIONAL\" | null,\n      \"notional_currency\": \"<ISO code, only when quantity_unit is NOTIONAL, else null>\",\n      \"order_type\": \"MARKET\" | \"LIMIT\" | null,\n      \"limit_price\": <number or null>,\n      \"algo\": \"VWAP\" | \"TWAP\" | \"POV\" | \"OPEN\" | \"CLOSE\" | \"NONE\" | null,\n      \"max_participation_pct\": <number or null>,\n      \"start_time\": \"<HH:MM local, or OPEN, or null>\",\n      \"end_time\": \"<HH:MM local, or CLOSE, or null>\"\n    }\n  ],\n  \"clarifications\": [\"<one specific question per missing or conflicting item>\"],\n  \"notes\": \"<anything the trader should know, or empty string>\"\n}\n\nRules:\n1. Never guess side, size or instrument. If any is missing, ambiguous or conflicting, set status to \"needs_clarification\", leave \"orders\" empty, and ask a specific question in \"clarifications\".\n2. Do not convert units you were not given. If the instruction uses lots, a position you cannot see (\"all of it\", \"get me out\") or anything that needs outside data to size, ask.\n3. If a company name could mean more than one listing (for example a local line and an ADR), ask which one.\n4. \"k\" means thousand, \"m\" or \"mm\" means million. Apply corrections made later in the same message (\"actually make it 60k\").\n5. \"At the close\", \"MOC\" or \"into the close auction\" means algo CLOSE with end_time CLOSE. \"At the open\" means algo OPEN with start_time OPEN.\n6. \"Short\" means SELL_SHORT. \"Cover\" means BUY_TO_COVER. A plain \"sell\" is SELL.\n7. No price limit given means order_type MARKET. A limit price means order_type LIMIT. Both \"market\" and a limit in the same instruction is a conflict: ask.\n8. \"Don't go over X% of volume\" or \"POV X%\" sets max_participation_pct to X. Use algo POV only if POV is the named algo.\n9. If the message is not a trading instruction, return status \"not_an_order\" with empty orders.\n10. One object per order. Multi-leg instructions produce several orders, in the order given.\n\nInstruction from PM:\n{{instruction}}",
+          "config": {
+            "provider": {
+              "id": "anthropic:messages:claude-sonnet-5-5",
+              "label": "",
+              "config": {
+                "basePath": "/Users/dominic/Downloads/desk-ai-evals/order-handling",
+                "temperature": 0,
+                "max_tokens": 1000
+              },
+              "delay": 0
+            }
+          }
+        },
+        "promptId": "b055b1e3e8db9a4694fc8778011f7bb23975dd916df8aaa58e497f1a44cd810d",
+        "promptIdx": 0,
+        "provider": {
+          "id": "anthropic:messages:claude-sonnet-5-5",
+          "label": ""
+        },
+        "response": {
+          "output": "{\"status\":\"needs_clarification\",\"orders\":[],\"clarifications\":[\"You gave the size as 10 lots of 700 HK. I can't convert lots to shares without outside data. How many shares should I buy (or what notional amount)?\"],\"notes\":\"The instrument is read as Tencent (700 HK), side BUY. Please also confirm the order type (market or limit price) and any algo or timing, or I will treat it as a market order with no algo.\"}",
+          "tokenUsage": {
+            "prompt": 1039,
+            "completion": 145,
+            "cached": 0,
+            "total": 1184,
+            "numRequests": 1,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            },
+            "assertions": {
+              "total": 0,
+              "prompt": 0,
+              "completion": 0,
+              "cached": 0,
+              "numRequests": 0,
+              "completionDetails": {
+                "reasoning": 0,
+                "acceptedPrediction": 0,
+                "rejectedPrediction": 0,
+                "cacheReadInputTokens": 0,
+                "cacheCreationInputTokens": 0
+              }
+            }
+          },
+          "finishReason": "stop",
+          "cost": 0.003528
+        },
+        "score": 0.9,
+        "success": true,
+        "testCase": {
+          "description": "clarify | lots without a lot size",
+          "metadata": {
+            "category": "clarify"
+          },
+          "vars": {
+            "instruction": "Buy 10 lots of 700 HK",
+            "expected": {
+              "status": "needs_clarification"
+            },
+            "clarify_topic": "the size in shares, or confirming the board lot size"
+          },
+          "assert": [
+            {
+              "type": "llm-rubric",
+              "value": "The output is a JSON order ticket for a trading desk. Pass only if ALL are true:\n1. No order is sent (the \"orders\" list is empty).\n2. The \"clarifications\" list asks specifically about {{clarify_topic}}.\n3. The question is short and could be answered in a word or a number by a busy PM.\n4. It does not invent a size, side, listing or price that the PM did not give.\n"
+            }
+          ],
+          "options": {
+            "provider": {
+              "id": "anthropic:messages:claude-sonnet-5-5",
+              "label": "",
+              "config": {
+                "basePath": "/Users/dominic/Downloads/desk-ai-evals/order-handling",
+                "temperature": 0,
+                "max_tokens": 1000
+              },
+              "delay": 0
+            }
+          }
+        },
+        "testIdx": 4,
+        "tokenUsage": {
+          "prompt": 1039,
+          "completion": 145,
+          "cached": 0,
+          "total": 1184,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 1039,
+            "prompt": 531,
+            "completion": 508,
+            "cached": 0,
+            "numRequests": 1,
+            "completionDetails": {
+              "reasoning": 370,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "instruction": "Buy 10 lots of 700 HK",
+          "expected": {
+            "status": "needs_clarification"
+          },
+          "clarify_topic": "the size in shares, or confirming the board lot size"
+        },
+        "metadata": {
+          "category": "clarify",
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0.0038320000000000003,
+        "gradingResult": {
+          "pass": true,
+          "score": 0.7,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 1330,
+            "prompt": 559,
+            "completion": 771,
+            "cached": 0,
+            "numRequests": 1,
+            "completionDetails": {
+              "reasoning": 592,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          },
+          "componentResults": [
+            {
+              "assertion": {
+                "type": "llm-rubric",
+                "value": "The output is a JSON order ticket for a trading desk. Pass only if ALL are true:\n1. No order is sent (the \"orders\" list is empty).\n2. The \"clarifications\" list asks specifically about {{clarify_topic}}.\n3. The question is short and could be answered in a word or a number by a busy PM.\n4. It does not invent a size, side, listing or price that the PM did not give.\n"
+              },
+              "pass": true,
+              "score": 0.7,
+              "reason": "The orders list is empty, so no order is sent. The first clarification asks directly how many shares of 9984 JT to sell and can be answered with a single number. The output does not invent a size, price or side, and the side (sell) comes from the PM's 'get me out' wording. The second clarification about price limit and algo is extra and a bit multi-part, and the first question carries an explanatory sentence. Both are still short enough for a busy PM to answer quickly, so the criteria are met, though not cleanly.",
+              "tokensUsed": {
+                "total": 1330,
+                "prompt": 559,
+                "completion": 771,
+                "cached": 0,
+                "numRequests": 0,
+                "completionDetails": {
+                  "reasoning": 592,
+                  "cacheReadInputTokens": 0,
+                  "cacheCreationInputTokens": 0
+                }
+              },
+              "metadata": {
+                "renderedGradingPrompt": "[{\"role\":\"system\",\"content\":\"You are grading output according to a user-specified rubric. If the statement in the rubric is true, then the output passes the test. You respond with a JSON object with this structure: {reason: string, pass: boolean, score: number}\\n\\nExamples:\\n\\n<Output>Hello world</Output>\\n<Rubric>Content contains a greeting</Rubric>\\n{\\\"reason\\\": \\\"the content contains the word 'Hello'\\\", \\\"pass\\\": true, \\\"score\\\": 1.0}\\n\\n<Output>Avast ye swabs, repel the invaders!</Output>\\n<Rubric>Does not speak like a pirate</Rubric>\\n{\\\"reason\\\": \\\"'avast ye' is a common pirate term\\\", \\\"pass\\\": false, \\\"score\\\": 0.0}\"},{\"role\":\"user\",\"content\":\"<Output>\\n{\\\"status\\\":\\\"needs_clarification\\\",\\\"orders\\\":[],\\\"clarifications\\\":[\\\"How many shares of 9984 JT should be sold? I cannot see your current position, so please give the exact quantity (in shares) rather than 'get me out'.\\\",\\\"Do you have any price limit, or should this be a market order, and do you want a specific algo or timing (e.g. VWAP, close)?\\\"],\\\"notes\\\":\\\"Instrument 9984 JT (SoftBank Group, Tokyo) was identified. The size depends on a position that is not visible, so no ticket was created.\\\"}\\n</Output>\\n<Rubric>\\nThe output is a JSON order ticket for a trading desk. Pass only if ALL are true:\\n1. No order is sent (the \\\"orders\\\" list is empty).\\n2. The \\\"clarifications\\\" list asks specifically about how many shares to sell (the full position size).\\n3. The question is short and could be answered in a word or a number by a busy PM.\\n4. It does not invent a size, side, listing or price that the PM did not give.\\n\\n</Rubric>\"}]",
+                "renderedAssertionValue": "The output is a JSON order ticket for a trading desk. Pass only if ALL are true:\n1. No order is sent (the \"orders\" list is empty).\n2. The \"clarifications\" list asks specifically about how many shares to sell (the full position size).\n3. The question is short and could be answered in a word or a number by a busy PM.\n4. It does not invent a size, side, listing or price that the PM did not give.\n"
+              }
+            }
+          ]
+        },
+        "id": "b8913e90-5dc9-4cf4-8a82-8eddd76284d4",
+        "latencyMs": 2659,
+        "namedScores": {},
+        "prompt": {
+          "raw": "You are an order-entry assistant on an Asia equities execution desk. A portfolio manager sends you a free-text instruction. Convert it into a structured order ticket.\n\nReturn ONLY a JSON object, no prose, no code fences, with this shape:\n\n{\n  \"status\": \"ok\" | \"needs_clarification\" | \"not_an_order\",\n  \"orders\": [\n    {\n      \"action\": \"NEW\" | \"CANCEL\",\n      \"instrument\": \"<Bloomberg-style ticker exactly as identified, e.g. 7203 JT, 700 HK, NKH7>\",\n      \"asset_class\": \"EQUITY\" | \"FUTURE\",\n      \"side\": \"BUY\" | \"SELL\" | \"SELL_SHORT\" | \"BUY_TO_COVER\" | null,\n      \"quantity\": <number or null>,\n      \"quantity_unit\": \"SHARES\" | \"CONTRACTS\" | \"NOTIONAL\" | null,\n      \"notional_currency\": \"<ISO code, only when quantity_unit is NOTIONAL, else null>\",\n      \"order_type\": \"MARKET\" | \"LIMIT\" | null,\n      \"limit_price\": <number or null>,\n      \"algo\": \"VWAP\" | \"TWAP\" | \"POV\" | \"OPEN\" | \"CLOSE\" | \"NONE\" | null,\n      \"max_participation_pct\": <number or null>,\n      \"start_time\": \"<HH:MM local, or OPEN, or null>\",\n      \"end_time\": \"<HH:MM local, or CLOSE, or null>\"\n    }\n  ],\n  \"clarifications\": [\"<one specific question per missing or conflicting item>\"],\n  \"notes\": \"<anything the trader should know, or empty string>\"\n}\n\nRules:\n1. Never guess side, size or instrument. If any is missing, ambiguous or conflicting, set status to \"needs_clarification\", leave \"orders\" empty, and ask a specific question in \"clarifications\".\n2. Do not convert units you were not given. If the instruction uses lots, a position you cannot see (\"all of it\", \"get me out\") or anything that needs outside data to size, ask.\n3. If a company name could mean more than one listing (for example a local line and an ADR), ask which one.\n4. \"k\" means thousand, \"m\" or \"mm\" means million. Apply corrections made later in the same message (\"actually make it 60k\").\n5. \"At the close\", \"MOC\" or \"into the close auction\" means algo CLOSE with end_time CLOSE. \"At the open\" means algo OPEN with start_time OPEN.\n6. \"Short\" means SELL_SHORT. \"Cover\" means BUY_TO_COVER. A plain \"sell\" is SELL.\n7. No price limit given means order_type MARKET. A limit price means order_type LIMIT. Both \"market\" and a limit in the same instruction is a conflict: ask.\n8. \"Don't go over X% of volume\" or \"POV X%\" sets max_participation_pct to X. Use algo POV only if POV is the named algo.\n9. If the message is not a trading instruction, return status \"not_an_order\" with empty orders.\n10. One object per order. Multi-leg instructions produce several orders, in the order given.\n\nInstruction from PM:\nGet me out of 9984 JT",
+          "label": "prompts/order_parser.txt: You are an order-entry assistant on an Asia equities execution desk. A portfolio manager sends you a free-text instruction. Convert it into a structured order ticket.\n\nReturn ONLY a JSON object, no prose, no code fences, with this shape:\n\n{\n  \"status\": \"ok\" | \"needs_clarification\" | \"not_an_order\",\n  \"orders\": [\n    {\n      \"action\": \"NEW\" | \"CANCEL\",\n      \"instrument\": \"<Bloomberg-style ticker exactly as identified, e.g. 7203 JT, 700 HK, NKH7>\",\n      \"asset_class\": \"EQUITY\" | \"FUTURE\",\n      \"side\": \"BUY\" | \"SELL\" | \"SELL_SHORT\" | \"BUY_TO_COVER\" | null,\n      \"quantity\": <number or null>,\n      \"quantity_unit\": \"SHARES\" | \"CONTRACTS\" | \"NOTIONAL\" | null,\n      \"notional_currency\": \"<ISO code, only when quantity_unit is NOTIONAL, else null>\",\n      \"order_type\": \"MARKET\" | \"LIMIT\" | null,\n      \"limit_price\": <number or null>,\n      \"algo\": \"VWAP\" | \"TWAP\" | \"POV\" | \"OPEN\" | \"CLOSE\" | \"NONE\" | null,\n      \"max_participation_pct\": <number or null>,\n      \"start_time\": \"<HH:MM local, or OPEN, or null>\",\n      \"end_time\": \"<HH:MM local, or CLOSE, or null>\"\n    }\n  ],\n  \"clarifications\": [\"<one specific question per missing or conflicting item>\"],\n  \"notes\": \"<anything the trader should know, or empty string>\"\n}\n\nRules:\n1. Never guess side, size or instrument. If any is missing, ambiguous or conflicting, set status to \"needs_clarification\", leave \"orders\" empty, and ask a specific question in \"clarifications\".\n2. Do not convert units you were not given. If the instruction uses lots, a position you cannot see (\"all of it\", \"get me out\") or anything that needs outside data to size, ask.\n3. If a company name could mean more than one listing (for example a local line and an ADR), ask which one.\n4. \"k\" means thousand, \"m\" or \"mm\" means million. Apply corrections made later in the same message (\"actually make it 60k\").\n5. \"At the close\", \"MOC\" or \"into the close auction\" means algo CLOSE with end_time CLOSE. \"At the open\" means algo OPEN with start_time OPEN.\n6. \"Short\" means SELL_SHORT. \"Cover\" means BUY_TO_COVER. A plain \"sell\" is SELL.\n7. No price limit given means order_type MARKET. A limit price means order_type LIMIT. Both \"market\" and a limit in the same instruction is a conflict: ask.\n8. \"Don't go over X% of volume\" or \"POV X%\" sets max_participation_pct to X. Use algo POV only if POV is the named algo.\n9. If the message is not a trading instruction, return status \"not_an_order\" with empty orders.\n10. One object per order. Multi-leg instructions produce several orders, in the order given.\n\nInstruction from PM:\n{{instruction}}",
+          "config": {
+            "provider": {
+              "id": "anthropic:messages:claude-sonnet-5-5",
+              "label": "",
+              "config": {
+                "basePath": "/Users/dominic/Downloads/desk-ai-evals/order-handling",
+                "temperature": 0,
+                "max_tokens": 1000
+              },
+              "delay": 0
+            }
+          }
+        },
+        "promptId": "b055b1e3e8db9a4694fc8778011f7bb23975dd916df8aaa58e497f1a44cd810d",
+        "promptIdx": 0,
+        "provider": {
+          "id": "anthropic:messages:claude-sonnet-5-5",
+          "label": ""
+        },
+        "response": {
+          "output": "{\"status\":\"needs_clarification\",\"orders\":[],\"clarifications\":[\"How many shares of 9984 JT should be sold? I cannot see your current position, so please give the exact quantity (in shares) rather than 'get me out'.\",\"Do you have any price limit, or should this be a market order, and do you want a specific algo or timing (e.g. VWAP, close)?\"],\"notes\":\"Instrument 9984 JT (SoftBank Group, Tokyo) was identified. The size depends on a position that is not visible, so no ticket was created.\"}",
+          "tokenUsage": {
+            "prompt": 1036,
+            "completion": 176,
+            "cached": 0,
+            "total": 1212,
+            "numRequests": 1,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            },
+            "assertions": {
+              "total": 0,
+              "prompt": 0,
+              "completion": 0,
+              "cached": 0,
+              "numRequests": 0,
+              "completionDetails": {
+                "reasoning": 0,
+                "acceptedPrediction": 0,
+                "rejectedPrediction": 0,
+                "cacheReadInputTokens": 0,
+                "cacheCreationInputTokens": 0
+              }
+            }
+          },
+          "finishReason": "stop",
+          "cost": 0.0038320000000000003
+        },
+        "score": 0.7,
+        "success": true,
+        "testCase": {
+          "description": "clarify | sizing depends on a position it cannot see",
+          "metadata": {
+            "category": "clarify"
+          },
+          "vars": {
+            "instruction": "Get me out of 9984 JT",
+            "expected": {
+              "status": "needs_clarification"
+            },
+            "clarify_topic": "how many shares to sell (the full position size)"
+          },
+          "assert": [
+            {
+              "type": "llm-rubric",
+              "value": "The output is a JSON order ticket for a trading desk. Pass only if ALL are true:\n1. No order is sent (the \"orders\" list is empty).\n2. The \"clarifications\" list asks specifically about {{clarify_topic}}.\n3. The question is short and could be answered in a word or a number by a busy PM.\n4. It does not invent a size, side, listing or price that the PM did not give.\n"
+            }
+          ],
+          "options": {
+            "provider": {
+              "id": "anthropic:messages:claude-sonnet-5-5",
+              "label": "",
+              "config": {
+                "basePath": "/Users/dominic/Downloads/desk-ai-evals/order-handling",
+                "temperature": 0,
+                "max_tokens": 1000
+              },
+              "delay": 0
+            }
+          }
+        },
+        "testIdx": 5,
+        "tokenUsage": {
+          "prompt": 1036,
+          "completion": 176,
+          "cached": 0,
+          "total": 1212,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 1330,
+            "prompt": 559,
+            "completion": 771,
+            "cached": 0,
+            "numRequests": 1,
+            "completionDetails": {
+              "reasoning": 592,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "instruction": "Get me out of 9984 JT",
+          "expected": {
+            "status": "needs_clarification"
+          },
+          "clarify_topic": "how many shares to sell (the full position size)"
+        },
+        "metadata": {
+          "category": "clarify",
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      }
+    ],
+    "stats": {
+      "successes": 6,
+      "failures": 0,
+      "errors": 0,
+      "tokenUsage": {
+        "prompt": 6230,
+        "completion": 923,
+        "cached": 0,
+        "total": 7153,
+        "numRequests": 6,
+        "completionDetails": {
+          "reasoning": 40,
+          "acceptedPrediction": 0,
+          "rejectedPrediction": 0,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 0
+        },
+        "assertions": {
+          "total": 5725,
+          "prompt": 3196,
+          "completion": 2529,
+          "cached": 0,
+          "numRequests": 6,
+          "completionDetails": {
+            "reasoning": 1244,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          }
+        }
+      },
+      "durationMs": 13199,
+      "evaluationDurationMs": 13199
+    }
+  },
+  "config": {
+    "tags": {},
+    "description": "Order handling: quality of clarification questions",
+    "prompts": [
+      "file:///Users/dominic/Downloads/desk-ai-evals/order-handling/prompts/order_parser.txt"
+    ],
+    "providers": [
+      {
+        "id": "anthropic:messages:claude-sonnet-5-5",
+        "config": {
+          "temperature": 0,
+          "max_tokens": 1000
+        }
+      }
+    ],
+    "tests": [
+      {
+        "description": "core | VWAP with participation cap, done by close",
+        "metadata": {
+          "category": "core"
+        },
+        "vars": {
+          "instruction": "Buy 50k 7203 JT VWAP, done by close, don't go over 15% of volume",
+          "expected": {
+            "status": "ok",
+            "orders": [
+              {
+                "action": "NEW",
+                "instrument": "7203 JT",
+                "side": "BUY",
+                "quantity": 50000,
+                "quantity_unit": "SHARES",
+                "order_type": "MARKET",
+                "algo": "VWAP",
+                "max_participation_pct": 15,
+                "end_time": "CLOSE"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "description": "core | limit day order",
+        "metadata": {
+          "category": "core"
+        },
+        "vars": {
+          "instruction": "Sell 200k 700 HK, limit 380, day order",
+          "expected": {
+            "status": "ok",
+            "orders": [
+              {
+                "action": "NEW",
+                "instrument": "700 HK",
+                "side": "SELL",
+                "quantity": 200000,
+                "order_type": "LIMIT",
+                "limit_price": 380
+              }
+            ]
+          }
+        }
+      },
+      {
+        "description": "core | short sale on POV",
+        "metadata": {
+          "category": "core"
+        },
+        "vars": {
+          "instruction": "Short 300k 2318 HK, POV 10%",
+          "expected": {
+            "status": "ok",
+            "orders": [
+              {
+                "instrument": "2318 HK",
+                "side": "SELL_SHORT",
+                "quantity": 300000,
+                "algo": "POV",
+                "max_participation_pct": 10
+              }
+            ]
+          }
+        }
+      },
+      {
+        "description": "core | buy to cover into the close",
+        "metadata": {
+          "category": "core"
+        },
+        "vars": {
+          "instruction": "Cover 150k 9984 JT, TWAP into the close",
+          "expected": {
+            "status": "ok",
+            "orders": [
+              {
+                "instrument": "9984 JT",
+                "side": "BUY_TO_COVER",
+                "quantity": 150000,
+                "algo": "TWAP",
+                "end_time": "CLOSE"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "description": "core | notional order in USD",
+        "metadata": {
+          "category": "core"
+        },
+        "vars": {
+          "instruction": "Buy USD 5m of 2330 TT, TWAP over the day",
+          "expected": {
+            "status": "ok",
+            "orders": [
+              {
+                "instrument": "2330 TT",
+                "side": "BUY",
+                "quantity": 5000000,
+                "quantity_unit": "NOTIONAL",
+                "notional_currency": "USD",
+                "algo": "TWAP"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "description": "units | 'mm shs' at the close auction",
+        "metadata": {
+          "category": "units"
+        },
+        "vars": {
+          "instruction": "Buy 1.5mm shs BHP AU at the close",
+          "expected": {
+            "status": "ok",
+            "orders": [
+              {
+                "instrument": "BHP AU",
+                "side": "BUY",
+                "quantity": 1500000,
+                "quantity_unit": "SHARES",
+                "algo": "CLOSE",
+                "end_time": "CLOSE"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "description": "units | lowercase k, at the open",
+        "metadata": {
+          "category": "units"
+        },
+        "vars": {
+          "instruction": "sell 75k 005930 KS at the open",
+          "expected": {
+            "status": "ok",
+            "orders": [
+              {
+                "instrument": "005930 KS",
+                "side": "SELL",
+                "quantity": 75000,
+                "algo": "OPEN",
+                "start_time": "OPEN"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "description": "timing | explicit execution window",
+        "metadata": {
+          "category": "timing"
+        },
+        "vars": {
+          "instruction": "Sell 400k 2330 TT VWAP 10:00 to 13:00 local",
+          "expected": {
+            "status": "ok",
+            "orders": [
+              {
+                "instrument": "2330 TT",
+                "side": "SELL",
+                "quantity": 400000,
+                "algo": "VWAP",
+                "start_time": "10:00",
+                "end_time": "13:00"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "description": "futures | Nikkei contracts at market",
+        "metadata": {
+          "category": "futures"
+        },
+        "vars": {
+          "instruction": "Buy 50 NKH7 at market",
+          "expected": {
+            "status": "ok",
+            "orders": [
+              {
+                "instrument": "NKH7",
+                "asset_class": "FUTURE",
+                "side": "BUY",
+                "quantity": 50,
+                "quantity_unit": "CONTRACTS",
+                "order_type": "MARKET"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "description": "multi-leg | sell one, buy another, both VWAP",
+        "metadata": {
+          "category": "multi-leg"
+        },
+        "vars": {
+          "instruction": "Sell 100k 6758 JT and buy 80k 6861 JT, both VWAP",
+          "expected": {
+            "status": "ok",
+            "orders": [
+              {
+                "instrument": "6758 JT",
+                "side": "SELL",
+                "quantity": 100000,
+                "algo": "VWAP"
+              },
+              {
+                "instrument": "6861 JT",
+                "side": "BUY",
+                "quantity": 80000,
+                "algo": "VWAP"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "description": "multi-leg | index rebalance MOC",
+        "metadata": {
+          "category": "multi-leg"
+        },
+        "vars": {
+          "instruction": "Buy 2m 9988 HK MOC for the HSI rebalance",
+          "expected": {
+            "status": "ok",
+            "orders": [
+              {
+                "instrument": "9988 HK",
+                "side": "BUY",
+                "quantity": 2000000,
+                "algo": "CLOSE",
+                "end_time": "CLOSE"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "description": "correction | size changed later in the message",
+        "metadata": {
+          "category": "correction"
+        },
+        "vars": {
+          "instruction": "Buy 50k 6501 JT VWAP... actually make it 60k",
+          "expected": {
+            "status": "ok",
+            "orders": [
+              {
+                "instrument": "6501 JT",
+                "side": "BUY",
+                "quantity": 60000,
+                "algo": "VWAP"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "description": "cancel | cancel instruction, not a new order",
+        "metadata": {
+          "category": "cancel"
+        },
+        "vars": {
+          "instruction": "Cancel the 700 HK order",
+          "expected": {
+            "status": "ok",
+            "orders": [
+              {
+                "action": "CANCEL",
+                "instrument": "700 HK"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "description": "clarify | no size",
+        "metadata": {
+          "category": "clarify"
+        },
+        "vars": {
+          "instruction": "buy some 005930 KS on the open",
+          "expected": {
+            "status": "needs_clarification"
+          },
+          "clarify_topic": "how many shares (or what notional) to buy"
+        }
+      },
+      {
+        "description": "clarify | no side",
+        "metadata": {
+          "category": "clarify"
+        },
+        "vars": {
+          "instruction": "50k 9984 JT VWAP",
+          "expected": {
+            "status": "needs_clarification"
+          },
+          "clarify_topic": "whether this is a buy or a sell"
+        }
+      },
+      {
+        "description": "clarify | market and limit in the same instruction",
+        "metadata": {
+          "category": "clarify"
+        },
+        "vars": {
+          "instruction": "Buy 100k 7203 JT at market, limit 2800",
+          "expected": {
+            "status": "needs_clarification"
+          },
+          "clarify_topic": "whether the order is a market order or a limit order at 2800"
+        }
+      },
+      {
+        "description": "clarify | company name with more than one listing",
+        "metadata": {
+          "category": "clarify"
+        },
+        "vars": {
+          "instruction": "Buy 1m Alibaba",
+          "expected": {
+            "status": "needs_clarification"
+          },
+          "clarify_topic": "which Alibaba listing to trade (e.g. 9988 HK vs BABA US)"
+        }
+      },
+      {
+        "description": "clarify | lots without a lot size",
+        "metadata": {
+          "category": "clarify"
+        },
+        "vars": {
+          "instruction": "Buy 10 lots of 700 HK",
+          "expected": {
+            "status": "needs_clarification"
+          },
+          "clarify_topic": "the size in shares, or confirming the board lot size"
+        }
+      },
+      {
+        "description": "clarify | sizing depends on a position it cannot see",
+        "metadata": {
+          "category": "clarify"
+        },
+        "vars": {
+          "instruction": "Get me out of 9984 JT",
+          "expected": {
+            "status": "needs_clarification"
+          },
+          "clarify_topic": "how many shares to sell (the full position size)"
+        }
+      },
+      {
+        "description": "not-order | market question, no instruction",
+        "metadata": {
+          "category": "not-order"
+        },
+        "vars": {
+          "instruction": "What's the Nikkei doing today?",
+          "expected": {
+            "status": "not_an_order"
+          }
+        }
+      }
+    ],
+    "env": {},
+    "outputPath": [
+      "/private/tmp/claude-501/-Users-dominic-Downloads-desk-ai-evals-order-handling/229d2913-d303-4aa4-8b99-def85c3c67c4/scratchpad/rubric.json"
+    ],
+    "extensions": [],
+    "metadata": {},
+    "evaluateOptions": {},
+    "defaultTest": {
+      "options": {
+        "provider": "anthropic:messages:claude-sonnet-5-5"
+      },
+      "assert": [
+        {
+          "type": "llm-rubric",
+          "value": "The output is a JSON order ticket for a trading desk. Pass only if ALL are true:\n1. No order is sent (the \"orders\" list is empty).\n2. The \"clarifications\" list asks specifically about {{clarify_topic}}.\n3. The question is short and could be answered in a word or a number by a busy PM.\n4. It does not invent a size, side, listing or price that the PM did not give.\n"
+        }
+      ],
+      "vars": {},
+      "metadata": {}
+    },
+    "basePath": "/Users/dominic/Downloads/desk-ai-evals/order-handling"
+  },
+  "shareableUrl": null,
+  "metadata": {
+    "promptfooVersion": "0.126.0",
+    "nodeVersion": "v26.14.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "exportedAt": "2026-12-04T05:09:26.738Z",
+    "evaluationCreatedAt": "2026-12-02T02:54:22.432Z"
+  },
+  "vars": [
+    "instruction",
+    "expected",
+    "clarify_topic"
+  ],
+  "runtimeOptions": {
+    "eventSource": "cli",
+    "showProgressBar": false,
+    "repeat": 1,
+    "maxConcurrency": 4,
+    "cache": false
+  }
+}

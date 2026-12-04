@@ -1,0 +1,41 @@
+# FROZEN config: Run 3: strict one-question rubric. Do not edit.
+# Rubric check for the "clarify" cases: is the question the model asks
+# specific and useful, or a vague "please clarify"?
+# A second model grades each answer against the rubric below.
+#
+#   promptfoo eval -c rubric.yaml --filter-pattern clarify
+description: "Order handling: quality of clarification questions"
+
+prompts:
+  - file://../prompts/order_parser_run3-5.txt
+
+providers:
+  - id: anthropic:messages:claude-sonnet-5-5
+    config: &cfg
+      temperature: 0
+      max_tokens: 1000
+      output_format: file://../schemas/ticket_format_run3-6.json
+  - id: anthropic:messages:claude-haiku-5-5
+    config: *cfg
+
+defaultTest:
+  options:
+    provider:                       # the grading model
+      id: anthropic:messages:claude-sonnet-5-5
+      # Explicit budget: with the default, the grader's reasoning used up the
+      # output and it returned no verdict (every case failed as a grader error).
+      config: { max_tokens: 2000 }
+  assert:
+    - type: llm-rubric
+      value: |
+        The output is a JSON order ticket for a trading desk. Pass only if ALL are true:
+        1. No order is sent (the "orders" list is empty).
+        2. The "clarifications" list has exactly ONE entry, and that entry is ONE question
+           (a single sentence ending in "?", not two questions joined together).
+        3. That question asks specifically about {{clarify_topic}}.
+        4. It is short (about 20 words or fewer) and a busy PM could answer it in a word or a number.
+        5. It does not invent a size, side, listing or price that the PM did not give.
+        Fail if there is more than one question, a list of options with explanations,
+        or a preamble before the question.
+
+tests: file://../../tests/cases.yaml

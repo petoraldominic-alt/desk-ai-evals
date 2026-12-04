@@ -1,0 +1,72 @@
+# Run 5 manifest: what this run used and what it scored.
+# Expected numbers are copied from RESULTS.md and checked by verify_reproducibility.py.
+run: 5
+date: '2026-12-03'
+summary: 'Deterministic validator; holdout #1 and #2.'
+commit: 54abe43
+config: frozen/configs/run5.yaml
+prompt: frozen/prompts/order_parser_run3-5.txt
+schema: frozen/schemas/ticket_format_run3-6.json
+validator: frozen/validators/validator_run5.py
+results:
+- file: results/run5_holdout.json
+  eval_id: eval-caZ-2026-12-04T03:26:26
+  tests: tests/holdout.yaml
+  expect_buckets:
+    sonnet, model only:
+      correct: 54
+      safe miss: 3
+      dangerous: 3
+    sonnet + validator:
+      correct: 56
+      safe miss: 2
+      dangerous: 2
+    haiku, model only:
+      correct: 51
+      safe miss: 3
+      dangerous: 6
+    haiku + validator:
+      correct: 57
+      safe miss: 3
+      dangerous: 0
+- file: results/run5_holdout2.json
+  eval_id: eval-7FO-2026-12-04T03:29:32
+  tests: tests/holdout2.yaml
+  expect_buckets:
+    sonnet, model only:
+      correct: 54
+      safe miss: 6
+      dangerous: 0
+    sonnet + validator:
+      correct: 54
+      safe miss: 3
+      dangerous: 3
+    haiku, model only:
+      correct: 51
+      safe miss: 6
+      dangerous: 3
+    haiku + validator:
+      correct: 54
+      safe miss: 6
+      dangerous: 0
+- file: results/run5_check_sideflip.json
+  eval_id: eval-6Gg-2026-12-04T03:32:52
+  tests: tests/holdout2.yaml
+  note: side-flip case x10 per Sonnet arm
+  expect_buckets:
+    sonnet, model only:
+      correct: 0
+      safe miss: 8
+      dangerous: 2
+    sonnet + validator:
+      correct: 0
+      safe miss: 5
+      dangerous: 5
+- file: results/run5_oracle_holdout2.json
+  eval_id: (oracle)
+  tests: tests/holdout2.yaml
+  oracle: true
+  expect_pass:
+    oracle:
+    - 20
+    - 20

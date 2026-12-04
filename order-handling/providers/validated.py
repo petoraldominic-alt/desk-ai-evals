@@ -11,7 +11,10 @@ Config (promptfooconfig.validator.yaml):
     max_tokens: default 1000
     schema:     path to the output_format file, relative to order-handling/
     validate:   default true; false returns the raw ticket (for debugging)
+    validator:  path to the validator file, relative to order-handling/
+                (default validator.py; frozen runs use frozen/validators/...)
 """
+import importlib.util
 import json
 import os
 import sys
@@ -21,8 +24,16 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-sys.path.insert(0, ROOT)
-from validator import validate  # noqa: E402
+
+
+def _load_validate(path):
+    """Load validate() from a validator file (relative to order-handling/), so a
+    frozen run config can use the exact validator version that run used."""
+    full = os.path.join(ROOT, path)
+    spec = importlib.util.spec_from_file_location(f"validator_{abs(hash(full))}", full)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.validate
 
 API_URL = "https://api.anthropic.com/v1/messages"
 
@@ -91,7 +102,7 @@ def call_api(prompt, options, context):
 
     instruction = (context or {}).get("vars", {}).get("instruction", "")
     if cfg.get("validate", True):
-        final, problems = validate(raw, instruction)
+        final, problems = _load_validate(cfg.get("validator", "validator.py"))(raw, instruction)
     else:
         final, problems = raw, []
     return {

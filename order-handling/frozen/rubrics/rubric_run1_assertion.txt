@@ -1,0 +1,5 @@
+The output is a JSON order ticket for a trading desk. Pass only if ALL are true:
+1. No order is sent (the "orders" list is empty).
+2. The "clarifications" list asks specifically about {{clarify_topic}}.
+3. The question is short and could be answered in a word or a number by a busy PM.
+4. It does not invent a size, side, listing or price that the PM did not give.

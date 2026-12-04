@@ -309,3 +309,18 @@ One call (Haiku, new prompt, model only) hit the 1,000-token output limit and re
 - The cap fix and its replay numbers are post-hoc. The as-run validator left Haiku at 2/60 dangerous.
 - 60 calls per arm. The dangerous counts are 0–5, all from one case.
 - Holdout #3 is spent. All three held-out sets have now been used to shape something, so the next measurement needs holdout #4.
+
+## Reproducibility (Phase 1, 2026-12-04)
+
+Every run's ingredients are frozen in [`frozen/`](frozen/) (prompts, schemas, validators, rubrics, promptfoo configs), and each run has a manifest in [`runs/`](runs/) listing what it used, its eval IDs, its result files and the numbers reported above. `python3 verify_reproducibility.py` checks all of it **without API calls**:
+
+- **Prompts:** every recorded prompt equals the frozen prompt filled in with that case's instruction.
+- **Grading:** the current grader gives the same pass/fail as recorded on every row.
+- **Numbers:** every table above is recomputed from the raw files.
+- **Validators:** the frozen validators reproduce every recorded verdict: Run 5's 250 and Run 6's 280.
+
+Two gaps were found and closed:
+- **Runs 1–2 were only in promptfoo's local database.** They're now exported to `results/run1_*`, `results/run2_*` and `results/ablation_*`, and the Run 1 prompt and rubric were recovered from them.
+- **Run 6's as-run validator was never committed:** the committed one already had the post-hoc cap fix. It was rebuilt as `frozen/validators/validator_run6_asrun.py` and proven exact by replaying all 280 recorded verdicts.
+
+**Limit of replay:** it can only confirm checks that fired on recorded answers. In Run 6 that was the conflicting-side check (12 times). The missing-cap check never fired as run, so it's covered by unit tests, not by replay. A negative control confirmed the verifier catches a changed prompt, a changed number, and a disabled check that had fired.

@@ -1,0 +1,29 @@
+# Run 1 manifest: what this run used and what it scored.
+# Expected numbers are copied from RESULTS.md and checked by verify_reproducibility.py.
+run: 1
+date: '2026-12-01'
+summary: 'Baseline: original prompt, free-text JSON, 1 run.'
+commit: '(none: prompt recovered from eval-HH5)'
+config: frozen/configs/run1.yaml
+prompt: frozen/prompts/order_parser_run1.txt
+schema: null
+validator: null
+results:
+- file: results/run1_hard.json
+  eval_id: eval-HH5-2026-12-02T02:53:53
+  tests: tests/cases.yaml
+  expect_pass:
+    claude-sonnet-5-5:
+    - 19
+    - 20
+    claude-haiku-5-5:
+    - 18
+    - 20
+- file: results/run1_rubric.json
+  eval_id: eval-xUF-2026-12-02T02:54:22
+  tests: tests/cases.yaml
+  config: frozen/configs/run1_rubric.yaml
+  expect_pass:
+    claude-sonnet-5-5:
+    - 6
+    - 6

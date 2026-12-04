@@ -1,0 +1,23 @@
+# FROZEN config: Runs 3-4: no-side guard + one-question rule, required-side schema
+# Paths are relative to this file. Do not edit; see runs/ for what each run used.
+description: "Runs 3-4: no-side guard + one-question rule, required-side schema"
+
+prompts:
+  - file://../prompts/order_parser_run3-5.txt
+
+providers:
+  - id: anthropic:messages:claude-sonnet-5-5
+    config: &cfg
+      temperature: 0
+      max_tokens: 1000
+      output_format: file://../schemas/ticket_format_run3-6.json
+  - id: anthropic:messages:claude-haiku-5-5
+    config: *cfg
+
+defaultTest:
+  assert:
+    - type: is-json
+    - type: python
+      value: file://../../graders/order_match.py
+
+tests: file://../../tests/cases.yaml
