@@ -118,6 +118,8 @@ npm install -g promptfoo@0.126.0          # pinned: newer versions may change wh
 export ANTHROPIC_API_KEY=...              # only needed for live runs
 
 # no API key needed
+.venv/bin/python -m deskai.db.build                                            # build data/deskai.duckdb from the reference CSVs
+.venv/bin/python -m pytest tests/test_refdata.py                               # securities master tests
 .venv/bin/python tests/test_validator.py --gold evals/intake/datasets/*.yaml   # validator unit tests
 python3 evals/intake/verify_reproducibility.py                                 # Runs 1-6 reproduced from frozen files
 
@@ -137,6 +139,7 @@ promptfoo eval -c frozen/configs/run6.yaml --repeat 3 --no-cache                
 | Path | What's there |
 |---|---|
 | `src/deskai/intake/` | The order-intake module: live prompt, output schema, model call (`llm.py`), validator |
+| `src/deskai/refdata/`, `db/` | Securities master (54 Asian names, each value with its source and verified/unverified status; reference prices are **synthetic**) and the DuckDB build shared by all modules |
 | `evals/intake/datasets/` | Test sets: tuning set and three held-out sets (synthetic) |
 | `evals/intake/frozen/`, `runs/` | Exact prompt, schema, validator and config each past run used, plus a manifest per run |
 | `evals/intake/results/` | Raw result files for every run |

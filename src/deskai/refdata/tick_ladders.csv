@@ -1,0 +1,53 @@
+tick_table,price_lower,price_upper,upper_inclusive,tick,source,status
+JP_TOPIX500,0,1000,true,0.1,JPX Tick Size page https://www.jpx.co.jp/english/equities/trading/domestic/07.html (updated 2026-08-06),verified
+JP_TOPIX500,1000,3000,true,0.5,JPX Tick Size page https://www.jpx.co.jp/english/equities/trading/domestic/07.html (updated 2026-08-06),verified
+JP_TOPIX500,3000,10000,true,1,JPX Tick Size page https://www.jpx.co.jp/english/equities/trading/domestic/07.html (updated 2026-08-06),verified
+JP_TOPIX500,10000,30000,true,5,JPX Tick Size page https://www.jpx.co.jp/english/equities/trading/domestic/07.html (updated 2026-08-06),verified
+JP_TOPIX500,30000,100000,true,10,JPX Tick Size page https://www.jpx.co.jp/english/equities/trading/domestic/07.html (updated 2026-08-06),verified
+JP_TOPIX500,100000,300000,true,50,JPX Tick Size page https://www.jpx.co.jp/english/equities/trading/domestic/07.html (updated 2026-08-06),verified
+JP_TOPIX500,300000,1000000,true,100,JPX Tick Size page https://www.jpx.co.jp/english/equities/trading/domestic/07.html (updated 2026-08-06),verified
+JP_TOPIX500,1000000,3000000,true,500,JPX Tick Size page https://www.jpx.co.jp/english/equities/trading/domestic/07.html (updated 2026-08-06),verified
+JP_TOPIX500,3000000,10000000,true,1000,JPX Tick Size page https://www.jpx.co.jp/english/equities/trading/domestic/07.html (updated 2026-08-06),verified
+JP_TOPIX500,10000000,30000000,true,5000,JPX Tick Size page https://www.jpx.co.jp/english/equities/trading/domestic/07.html (updated 2026-08-06),verified
+JP_TOPIX500,30000000,,true,10000,JPX Tick Size page https://www.jpx.co.jp/english/equities/trading/domestic/07.html (updated 2026-08-06),verified
+JP_OTHER,0,3000,true,1,JPX Tick Size page https://www.jpx.co.jp/english/equities/trading/domestic/07.html (updated 2026-08-06),verified
+JP_OTHER,3000,5000,true,5,JPX Tick Size page https://www.jpx.co.jp/english/equities/trading/domestic/07.html (updated 2026-08-06),verified
+JP_OTHER,5000,30000,true,10,JPX Tick Size page https://www.jpx.co.jp/english/equities/trading/domestic/07.html (updated 2026-08-06),verified
+JP_OTHER,30000,50000,true,50,JPX Tick Size page https://www.jpx.co.jp/english/equities/trading/domestic/07.html (updated 2026-08-06),verified
+JP_OTHER,50000,300000,true,100,JPX Tick Size page https://www.jpx.co.jp/english/equities/trading/domestic/07.html (updated 2026-08-06),verified
+JP_OTHER,300000,500000,true,500,JPX Tick Size page https://www.jpx.co.jp/english/equities/trading/domestic/07.html (updated 2026-08-06),verified
+JP_OTHER,500000,3000000,true,1000,JPX Tick Size page https://www.jpx.co.jp/english/equities/trading/domestic/07.html (updated 2026-08-06),verified
+JP_OTHER,3000000,5000000,true,5000,JPX Tick Size page https://www.jpx.co.jp/english/equities/trading/domestic/07.html (updated 2026-08-06),verified
+JP_OTHER,5000000,30000000,true,10000,JPX Tick Size page https://www.jpx.co.jp/english/equities/trading/domestic/07.html (updated 2026-08-06),verified
+JP_OTHER,30000000,50000000,true,50000,JPX Tick Size page https://www.jpx.co.jp/english/equities/trading/domestic/07.html (updated 2026-08-06),verified
+JP_OTHER,50000000,,true,100000,JPX Tick Size page https://www.jpx.co.jp/english/equities/trading/domestic/07.html (updated 2026-08-06),verified
+HK_PART_A,0,0.25,true,0.001,"HKEX Rules, Second Schedule, Part A spread table, Sch_2_eng.pdf (modified 2026-07-29)",verified
+HK_PART_A,0.25,10,true,0.005,"HKEX Rules, Second Schedule, Part A spread table, Sch_2_eng.pdf (modified 2026-07-29)",verified
+HK_PART_A,10,20,true,0.01,"HKEX Rules, Second Schedule, Part A spread table, Sch_2_eng.pdf (modified 2026-07-29)",verified
+HK_PART_A,20,50,true,0.02,"HKEX Rules, Second Schedule, Part A spread table, Sch_2_eng.pdf (modified 2026-07-29)",verified
+HK_PART_A,50,100,true,0.05,"HKEX Rules, Second Schedule, Part A spread table, Sch_2_eng.pdf (modified 2026-07-29)",verified
+HK_PART_A,100,200,true,0.1,"HKEX Rules, Second Schedule, Part A spread table, Sch_2_eng.pdf (modified 2026-07-29)",verified
+HK_PART_A,200,500,true,0.2,"HKEX Rules, Second Schedule, Part A spread table, Sch_2_eng.pdf (modified 2026-07-29)",verified
+HK_PART_A,500,1000,true,0.5,"HKEX Rules, Second Schedule, Part A spread table, Sch_2_eng.pdf (modified 2026-07-29)",verified
+HK_PART_A,1000,2000,true,1,"HKEX Rules, Second Schedule, Part A spread table, Sch_2_eng.pdf (modified 2026-07-29)",verified
+HK_PART_A,2000,5000,true,2,"HKEX Rules, Second Schedule, Part A spread table, Sch_2_eng.pdf (modified 2026-07-29)",verified
+HK_PART_A,5000,9995,true,5,"HKEX Rules, Second Schedule, Part A spread table, Sch_2_eng.pdf (modified 2026-07-29)",verified
+AU_ASX,0,0.1,true,0.001,"ASX equities trading page, 'Price steps' https://www.asx.com.au/content/asx/home/markets/trade-our-cash-market/asx-equities-trading.html (no date shown)",verified
+AU_ASX,0.1,2.0,true,0.005,"ASX equities trading page, 'Price steps' https://www.asx.com.au/content/asx/home/markets/trade-our-cash-market/asx-equities-trading.html (no date shown)",verified
+AU_ASX,2.0,99999990,true,0.01,"ASX equities trading page, 'Price steps' https://www.asx.com.au/content/asx/home/markets/trade-our-cash-market/asx-equities-trading.html (no date shown)",verified
+KR_KRX,0,2000,false,1,UNVERIFIED: commonly published value; official exchange page could not be fetched on 2026-12-04,unverified
+KR_KRX,2000,5000,false,5,UNVERIFIED: commonly published value; official exchange page could not be fetched on 2026-12-04,unverified
+KR_KRX,5000,20000,false,10,UNVERIFIED: commonly published value; official exchange page could not be fetched on 2026-12-04,unverified
+KR_KRX,20000,50000,false,50,UNVERIFIED: commonly published value; official exchange page could not be fetched on 2026-12-04,unverified
+KR_KRX,50000,200000,false,100,UNVERIFIED: commonly published value; official exchange page could not be fetched on 2026-12-04,unverified
+KR_KRX,200000,500000,false,500,UNVERIFIED: commonly published value; official exchange page could not be fetched on 2026-12-04,unverified
+KR_KRX,500000,,false,1000,UNVERIFIED: commonly published value; official exchange page could not be fetched on 2026-12-04,unverified
+TW_TWSE,0,10,false,0.01,UNVERIFIED: commonly published value; official exchange page could not be fetched on 2026-12-04,unverified
+TW_TWSE,10,50,false,0.05,UNVERIFIED: commonly published value; official exchange page could not be fetched on 2026-12-04,unverified
+TW_TWSE,50,100,false,0.1,UNVERIFIED: commonly published value; official exchange page could not be fetched on 2026-12-04,unverified
+TW_TWSE,100,500,false,0.5,UNVERIFIED: commonly published value; official exchange page could not be fetched on 2026-12-04,unverified
+TW_TWSE,500,1000,false,1,UNVERIFIED: commonly published value; official exchange page could not be fetched on 2026-12-04,unverified
+TW_TWSE,1000,,false,5,UNVERIFIED: commonly published value; official exchange page could not be fetched on 2026-12-04,unverified
+US_PENNY,1,,true,0.01,UNVERIFIED: commonly published value; official exchange page could not be fetched on 2026-12-04,unverified
+FUT_NK225,0,,true,10,UNVERIFIED: commonly published value; official exchange page could not be fetched on 2026-12-04,unverified
+FUT_HSI,0,,true,1,"HKEX Hang Seng Index Futures page (last updated 2026-07-20; values read via summary): HK$50 per index point, tick 1 index point",verified
