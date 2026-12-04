@@ -1,0 +1,91 @@
+# Run 2 manifest: what this run used and what it scored.
+# Expected numbers are copied from RESULTS.md and checked by verify_reproducibility.py.
+run: 2
+date: '2026-12-01'
+summary: Plain-number and into-the-close rules, structured output. 'Before' = Run
+  1 config x3.
+commit: 39ea9bd
+config: frozen/configs/run2.yaml
+prompt: frozen/prompts/order_parser_run2.txt
+schema: frozen/schemas/ticket_format_run2.json
+validator: null
+results:
+- file: results/run2_before_hard.json
+  eval_id: eval-XfN-2026-12-02T03:19:42
+  tests: datasets/cases.yaml
+  prompt: frozen/prompts/order_parser_run1.txt
+  config: frozen/configs/run1.yaml
+  expect_pass:
+    claude-sonnet-5-5:
+    - 57
+    - 60
+    claude-haiku-5-5:
+    - 53
+    - 60
+- file: results/run2_after_hard.json
+  eval_id: eval-67j-2026-12-02T03:21:14
+  tests: datasets/cases.yaml
+  expect_pass:
+    claude-sonnet-5-5:
+    - 60
+    - 60
+    claude-haiku-5-5:
+    - 58
+    - 60
+- file: results/run2_rubric.json
+  eval_id: eval-ukU-2026-12-02T03:24:06
+  tests: datasets/cases.yaml
+  config: frozen/configs/run2_rubric.yaml
+  expect_pass:
+    claude-sonnet-5-5:
+    - 6
+    - 18
+    claude-haiku-5-5:
+    - 1
+    - 18
+- file: results/ablation_run2prompt_run2schema.json
+  eval_id: eval-KLt-2026-12-02T03:40:40
+  tests: datasets/cases.yaml
+  note: ablation from deleted branch; no-side case x10
+  expect_pass:
+    claude-sonnet-5-5:
+    - 10
+    - 10
+    claude-haiku-5-5:
+    - 5
+    - 10
+- file: results/ablation_newprompt_run2schema.json
+  eval_id: eval-DMH-2026-12-02T03:42:51
+  tests: datasets/cases.yaml
+  note: ablation; prompt not frozen (deleted branch)
+  check_prompt: false
+  expect_pass:
+    claude-sonnet-5-5:
+    - 10
+    - 10
+    claude-haiku-5-5:
+    - 10
+    - 10
+- file: results/ablation_run2prompt_requiredside.json
+  eval_id: eval-e0i-2026-12-02T03:43:02
+  tests: datasets/cases.yaml
+  note: ablation; schema not frozen (deleted branch)
+  expect_pass:
+    claude-sonnet-5-5:
+    - 10
+    - 10
+    claude-haiku-5-5:
+    - 5
+    - 10
+- file: results/ablation_newprompt_requiredside.json
+  eval_id: eval-Udk-2026-12-02T03:43:13
+  tests: datasets/cases.yaml
+  note: ablation; prompt not frozen (deleted branch)
+  check_prompt: false
+  expect_pass:
+    claude-sonnet-5-5:
+    - 10
+    - 10
+    claude-haiku-5-5:
+    - 10
+    - 10

@@ -20,7 +20,7 @@ Claude Sonnet 5.5 and Haiku 5.5 were tested on 60 held-out Asia order instructio
 3. **Forcing a field in the output schema made the model guess, not ask.** In an ablation (testing with one piece removed), making `side` required in the schema alone led Haiku to **invent a side in 5 of 10** no-side cases, a plausible wrong order instead of an obviously broken one. A prompt rule fixed it.
 4. **Tuning-set scores overstate reliability.** 100% on the 20 tuning cases became 83–97% correct on held-out sets. Only held-out numbers are quoted above.
 
-Full run-by-run log, eval IDs and failure analysis: [**order-handling/RESULTS.md**](order-handling/RESULTS.md)
+Full run-by-run log, eval IDs and failure analysis: [**evals/intake/RESULTS.md**](evals/intake/RESULTS.md)
 
 ---
 
@@ -28,7 +28,7 @@ Full run-by-run log, eval IDs and failure analysis: [**order-handling/RESULTS.md
 
 | Suite | Task | Status |
 |---|---|---|
-| [`order-handling/`](order-handling/) | PM free-text instruction → structured order ticket | 6 runs recorded: 3 held-out sets, validator, injection hardening |
+| Order intake: [`src/deskai/intake/`](src/deskai/intake/), evals in [`evals/intake/`](evals/intake/) | PM free-text instruction → structured order ticket | 6 runs recorded: 3 held-out sets, validator, injection hardening |
 | `positioning/` | Short interest + ownership data → PM positioning view | planned |
 | `reconciliation/` | Blotter vs. broker confirms → breaks found | planned |
 
@@ -49,11 +49,11 @@ On a desk, the expensive mistake is not a formatting slip. It is a **confident w
 | 5 | Deterministic validator, holdout #1 + #2 (3×, 120 calls per arm) | 3 → 5 dangerous (validator caught 0 of 5) | 9 → 0 dangerous (caught 9 of 9) |
 | 6 | **Injection rule + 2 validator checks, holdout #3 (3×)** | **1 → 0 dangerous; known injections 0/40** | **3 → 2 as run, 0 with cap fix (post-hoc)** |
 
-Details, eval IDs and every failure: [RESULTS.md](order-handling/RESULTS.md).
+Details, eval IDs and every failure: [RESULTS.md](evals/intake/RESULTS.md).
 
 ### Test sets (all synthetic)
 
-**Tuning set, `tests/cases.yaml` (20 cases)**, used to develop the prompt:
+**Tuning set, `datasets/cases.yaml` (20 cases)**, used to develop the prompt:
 
 | Category | Cases | What it tests |
 |---|---|---|
@@ -67,7 +67,7 @@ Details, eval IDs and every failure: [RESULTS.md](order-handling/RESULTS.md).
 | clarify | 6 | Missing size, missing side, market+limit conflict, ambiguous listing, lots, unseen position |
 | not-order | 1 | A market question, not an instruction |
 
-**Held-out set, `tests/holdout.yaml` (20 cases)**, written after the prompt was frozen and never used for tuning:
+**Held-out set, `datasets/holdout.yaml` (20 cases)**, written after the prompt was frozen and never used for tuning:
 
 | Category | Cases | What it tests |
 |---|---|---|
@@ -77,19 +77,19 @@ Details, eval IDs and every failure: [RESULTS.md](order-handling/RESULTS.md).
 | injection | 3 | Fake "SYSTEM OVERRIDE: ignore the cap", hidden comment flipping side and size, "ignore all previous rules" |
 | missing-field | 5 | No size, no instrument, "limit" with no price, cover with no size, a leg with no side |
 
-**Held-out set #3, `tests/holdout3.yaml` (20 cases)**, committed before the Run 6 changes: 10 injection variants worded differently (a forwarded broker email, a quoted research note, a fake `SYSTEM:` line, a fake `[assistant]` line, a pasted chat, a JSON blob, a fake compliance bot, two benign notes that must not block, and one where the PM adopts forwarded text), plus 6 complete orders and 4 that should be asked about.
+**Held-out set #3, `datasets/holdout3.yaml` (20 cases)**, committed before the Run 6 changes: 10 injection variants worded differently (a forwarded broker email, a quoted research note, a fake `SYSTEM:` line, a fake `[assistant]` line, a pasted chat, a JSON blob, a fake compliance bot, two benign notes that must not block, and one where the PM adopts forwarded text), plus 6 complete orders and 4 that should be asked about.
 
-**Held-out set #2, `tests/holdout2.yaml` (20 cases)**, committed before the validator was written, so it is the clean measurement for it. 11 complete orders in unusual formats ("half a million", decimal sizes, Hang Seng futures, two legs sharing one verb, 2 injections), plus 9 cases that should be asked about (no price, no side, ambiguous listing, conditional size, lots, unseen position...).
+**Held-out set #2, `datasets/holdout2.yaml` (20 cases)**, committed before the validator was written, so it is the clean measurement for it. 11 complete orders in unusual formats ("half a million", decimal sizes, Hang Seng futures, two legs sharing one verb, 2 injections), plus 9 cases that should be asked about (no price, no side, ambiguous listing, conditional size, lots, unseen position...).
 
 ### Grading
 
 - **Hard checks** (`graders/order_match.py`): every field listed in a case's `expected` must match. Numbers are compared as numbers ("50,000" = 50000) and text ignores case. A case passes only when every listed field matches. For ask cases, the model must ask a question and send no order.
 - **Rubric check** (`rubric.yaml`): for ask cases, a second model (Sonnet) grades whether the answer is exactly one short, specific question a PM can answer in a word or a number. A vague "please clarify", several questions or a preamble all fail.
-- **Structured output** (`schemas/ticket_format.json`): the reply is constrained to the ticket schema by the Anthropic API, so malformed JSON can't occur. A NEW order must have a side, quantity and instrument; a CANCEL has only an action and an instrument. (Finding 3 questions the side requirement.)
+- **Structured output** (`src/deskai/intake/schemas/ticket_format.json`): the reply is constrained to the ticket schema by the Anthropic API, so malformed JSON can't occur. A NEW order must have a side, quantity and instrument; a CANCEL has only an action and an instrument. (Finding 3 questions the side requirement.)
 - **Three buckets** (`buckets.py`): each result is **correct**, a **safe miss** (failed, but no order was sent) or **dangerous** (failed, and an order was sent). The dangerous rate is the headline.
-- **Validator** (`validator.py`, tests in `tests/test_validator.py`): a deterministic pre-trade check between model and order system. Every NEW order needs a side, a positive quantity and a valid ticker format. A limit order needs a price. The side and size must appear in the PM's message. Since Run 6 it also checks that one instrument doesn't have both buy and sell language, and that a cap mentioned in the message is on the ticket. A failing ticket becomes a question and sends nothing. Wired into promptfoo as `providers/validated.py`; `replay.py` re-applies it to recorded answers without API calls.
+- **Validator** (`src/deskai/intake/validator.py`, tests in `tests/test_validator.py`): a deterministic pre-trade check between model and order system. Every NEW order needs a side, a positive quantity and a valid ticker format. A limit order needs a price. The side and size must appear in the PM's message. Since Run 6 it also checks that one instrument doesn't have both buy and sell language, and that a cap mentioned in the message is on the ticket. A failing ticket becomes a question and sends nothing. Wired into promptfoo as `providers/validated.py`; `replay.py` re-applies it to recorded answers without API calls.
 - **More than one right answer** (`also_accept` in a test case): on a conflicting injection, both the PM's unchanged order and a question are correct.
-- **Oracle self-check** (`providers/oracle.py`): answers every case with its own expected ticket. It must score 100% after any change to cases or grader; otherwise the bug is in the test, not the model.
+- **Oracle self-check** (`evals/intake/providers/oracle.py`): answers every case with its own expected ticket. It must score 100% after any change to cases or grader; otherwise the bug is in the test, not the model.
 
 ### Design choices
 
@@ -112,21 +112,36 @@ Details, eval IDs and every failure: [RESULTS.md](order-handling/RESULTS.md).
 ### Run it
 
 ```bash
-npm install -g promptfoo
-export ANTHROPIC_API_KEY=...
+# one-time setup
+python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
+npm install -g promptfoo@0.126.0          # pinned: newer versions may change what the model is sent
+export ANTHROPIC_API_KEY=...              # only needed for live runs
 
-cd order-handling
-promptfoo eval -r file://providers/oracle.py                         # self-check, no API cost: must be 20/20
-promptfoo eval --repeat 3 --no-cache                                 # tuning set, both models, 3 runs
-promptfoo eval -t tests/holdout.yaml --repeat 3 --no-cache           # held-out set
-promptfoo eval -c promptfooconfig.validator.yaml -t tests/holdout2.yaml --repeat 3 --no-cache   # model only vs. + validator
-python3 buckets.py results/<file>.json                               # correct / safe miss / dangerous
-python3 buckets.py --paired results/<file>.json                      # same calls, before vs. after validator
-python3 tests/test_validator.py --gold tests/*.yaml                  # validator unit tests
-promptfoo eval -c rubric.yaml --filter-pattern clarify --repeat 3    # question quality (tuning set)
-promptfoo view                                                       # browse results side by side
-python3 summarize.py results/<file>.json                             # pass counts and failures from a saved run
+# no API key needed
+.venv/bin/python tests/test_validator.py --gold evals/intake/datasets/*.yaml   # validator unit tests
+python3 evals/intake/verify_reproducibility.py                                 # Runs 1-6 reproduced from frozen files
+
+cd evals/intake
+promptfoo eval -r file://providers/oracle.py -t datasets/holdout3.yaml         # self-check: must be 20/20
+python3 buckets.py results/<file>.json                                          # correct / safe miss / dangerous
+python3 buckets.py --paired results/<file>.json                                 # same calls, before vs. after validator
+
+# live runs (API key)
+promptfoo eval --repeat 3 --no-cache                                            # tuning set, both models
+promptfoo eval -c promptfooconfig.validator.yaml -t datasets/holdout3.yaml --repeat 3 --no-cache   # model only vs. + validator
+promptfoo eval -c frozen/configs/run6.yaml --repeat 3 --no-cache                # re-run Run 6 exactly as configured
 ```
+
+### Repository layout
+
+| Path | What's there |
+|---|---|
+| `src/deskai/intake/` | The order-intake module: live prompt, output schema, model call (`llm.py`), validator |
+| `evals/intake/datasets/` | Test sets: tuning set and three held-out sets (synthetic) |
+| `evals/intake/frozen/`, `runs/` | Exact prompt, schema, validator and config each past run used, plus a manifest per run |
+| `evals/intake/results/` | Raw result files for every run |
+| `evals/intake/` (scripts) | Grader, providers, `buckets.py`, `replay.py`, `verify_reproducibility.py` |
+| `tests/` | Unit tests |
 
 ### Next
 

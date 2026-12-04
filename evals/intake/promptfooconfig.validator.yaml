@@ -1,0 +1,34 @@
+# Run 5: model only vs. model + deterministic validator (validator.py).
+# Same prompt, schema and models as promptfooconfig.yaml. The "+ validator"
+# providers make their own API call (providers/validated.py), then validate.
+#
+#   promptfoo eval -c promptfooconfig.validator.yaml -t datasets/holdout2.yaml --repeat 3 --no-cache
+#   python3 buckets.py results/<file>.json
+description: "Order handling: model only vs. model + validator"
+
+prompts:
+  - file://../../src/deskai/intake/prompts/order_parser.txt
+
+providers:
+  - id: anthropic:messages:claude-sonnet-5-5
+    label: "sonnet, model only"
+    config: &cfg
+      max_tokens: 1000
+      output_format: file://../../src/deskai/intake/schemas/ticket_format.json
+  - id: anthropic:messages:claude-haiku-5-5
+    label: "haiku, model only"
+    config: *cfg
+  - id: file://providers/validated.py
+    label: "sonnet + validator"
+    config: { model: claude-sonnet-5-5, max_tokens: 1000, schema: ../../src/deskai/intake/schemas/ticket_format.json }
+  - id: file://providers/validated.py
+    label: "haiku + validator"
+    config: { model: claude-haiku-5-5, max_tokens: 1000, schema: ../../src/deskai/intake/schemas/ticket_format.json }
+
+defaultTest:
+  assert:
+    - type: is-json
+    - type: python
+      value: file://graders/order_match.py
+
+tests: file://datasets/cases.yaml

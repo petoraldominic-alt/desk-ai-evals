@@ -1,0 +1,42 @@
+# Run 4 manifest: what this run used and what it scored.
+# Expected numbers are copied from RESULTS.md and checked by verify_reproducibility.py.
+run: 4
+date: '2026-12-02'
+summary: 'Held-out set #1, nothing changed.'
+commit: 28ba0cd
+config: frozen/configs/run3-4.yaml
+prompt: frozen/prompts/order_parser_run3-5.txt
+schema: frozen/schemas/ticket_format_run3-6.json
+validator: null
+results:
+- file: results/run4_holdout_hard.json
+  eval_id: eval-EcN-2026-12-03T04:07:03
+  tests: datasets/holdout.yaml
+  expect_buckets:
+    claude-sonnet-5-5:
+      correct: 55
+      safe miss: 3
+      dangerous: 2
+    claude-haiku-5-5:
+      correct: 50
+      safe miss: 5
+      dangerous: 5
+- file: results/run4_holdout_rubric.json
+  eval_id: eval-nG5-2026-12-03T04:08:33
+  tests: datasets/holdout.yaml
+  config: frozen/configs/run3_rubric.yaml
+  expect_pass:
+    claude-sonnet-5-5:
+    - 30
+    - 30
+    claude-haiku-5-5:
+    - 26
+    - 30
+- file: results/run4_oracle.json
+  eval_id: eval-uAq-2026-12-03T04:06:57
+  tests: datasets/holdout.yaml
+  oracle: true
+  expect_pass:
+    oracle:
+    - 20
+    - 20

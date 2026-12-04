@@ -1,0 +1,42 @@
+# Run 3 manifest: what this run used and what it scored.
+# Expected numbers are copied from RESULTS.md and checked by verify_reproducibility.py.
+run: 3
+date: '2026-12-02'
+summary: No-side guard (prompt + required-side schema), one-question rule.
+commit: 90bcf83
+config: frozen/configs/run3-4.yaml
+prompt: frozen/prompts/order_parser_run3-5.txt
+schema: frozen/schemas/ticket_format_run3-6.json
+validator: null
+results:
+- file: results/run3_hard.json
+  eval_id: eval-zuW-2026-12-03T03:33:18
+  tests: datasets/cases.yaml
+  expect_buckets:
+    claude-sonnet-5-5:
+      correct: 60
+      safe miss: 0
+      dangerous: 0
+    claude-haiku-5-5:
+      correct: 60
+      safe miss: 0
+      dangerous: 0
+- file: results/run3_rubric.json
+  eval_id: eval-6A7-2026-12-03T03:34:30
+  tests: datasets/cases.yaml
+  config: frozen/configs/run3_rubric.yaml
+  expect_pass:
+    claude-sonnet-5-5:
+    - 18
+    - 18
+    claude-haiku-5-5:
+    - 17
+    - 18
+- file: results/run3_oracle.json
+  eval_id: eval-jh9-2026-12-03T03:33:03
+  tests: datasets/cases.yaml
+  oracle: true
+  expect_pass:
+    oracle:
+    - 20
+    - 20

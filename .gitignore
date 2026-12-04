@@ -5,3 +5,7 @@ __pycache__/
 .DS_Store
 **/.claude/settings.local.json
 CLAUDE.md
+.venv/
+*.egg-info/
+data/*.duckdb
+data/*.duckdb.wal
