@@ -1,0 +1,52 @@
+name: CI
+
+# Offline checks only: no API key is available here, and none is needed.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PROMPTFOO_DISABLE_TELEMETRY: "1"
+      PROMPTFOO_DISABLE_UPDATE: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install deskai and promptfoo (pinned)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+          npm install -g promptfoo@0.126.0
+
+      - name: Confirm no API key is present
+        run: test -z "${ANTHROPIC_API_KEY:-}"
+
+      - name: Unit tests (validator, grader, securities master, CLI)
+        run: python -m pytest -v
+
+      - name: Oracle self-check on every dataset (must be 100%)
+        run: python evals/intake/check_oracle.py
+
+      - name: Runs 1-7 reproduce from frozen files (no API calls)
+        run: python evals/intake/verify_reproducibility.py
+
+      - name: CLI works offline
+        run: |
+          echo '{"status":"ok","orders":[{"action":"NEW","instrument":"700 HK","side":"BUY","quantity":200000,"order_type":"LIMIT","limit_price":380}],"clarifications":[],"notes":""}' \
+            | deskai intake "Buy 200k 700 HK limit 380" --ticket -

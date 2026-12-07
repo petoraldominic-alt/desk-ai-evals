@@ -1,5 +1,7 @@
 # Desk AI Evals
 
+[![CI](https://github.com/petoraldominic-alt/desk-ai-evals/actions/workflows/ci.yml/badge.svg)](https://github.com/petoraldominic-alt/desk-ai-evals/actions/workflows/ci.yml) *CI runs the unit tests, the oracle self-check on every test set, and the Runs 1–7 reproduction check, all offline with no API key.*
+
 **Can an LLM turn a PM's free-text instruction into an order ticket without ever sending a wrong order?**
 Claude Sonnet 5.5 and Haiku 5.5 were tested on 80 held-out Asia order instructions across four adversarial sets (never used for tuning), 3 runs each, with and without a deterministic pre-trade validator.
 **Headline:** on the latest held-out set, the final system (prompt + validator) sent **0 wrong orders** for both models, against 1.7% (Sonnet) and 5% (Haiku) for the model alone. The price: the validator turned **9% of Sonnet's and 2.5% of Haiku's correct answers into needless questions**, and Haiku's zero relies on a validator fix made after seeing that set.
@@ -139,6 +141,8 @@ export ANTHROPIC_API_KEY=...              # only needed for live runs
 export PROMPTFOO_PYTHON=$PWD/.venv/bin/python   # so promptfoo's Python providers can use duckdb
 
 # no API key needed
+deskai intake "Sell 30,250 1398 HK VWAP" --ticket ticket.json                 # check a ticket offline (exit 0 sent, 2 needs clarification)
+python evals/intake/check_oracle.py                                            # oracle self-check on every test set
 .venv/bin/python -m deskai.db.build                                            # build data/deskai.duckdb from the reference CSVs
 .venv/bin/python -m pytest                                                     # all unit tests (validator, grader, securities master)
 .venv/bin/python tests/test_validator.py --gold evals/intake/datasets/*.yaml   # validator unit tests
@@ -149,7 +153,8 @@ promptfoo eval -r file://providers/oracle.py -t datasets/holdout3.yaml         #
 python3 buckets.py results/<file>.json                                          # correct / safe miss / dangerous
 python3 buckets.py --paired results/<file>.json                                 # same calls, before vs. after validator
 
-# live runs (API key)
+# live runs (API key, paid)
+deskai intake "Buy 200k 700 HK limit 380"                                       # 1 API call: model parses, validator checks
 promptfoo eval --repeat 3 --no-cache                                            # tuning set, both models
 promptfoo eval -c promptfooconfig.validator.yaml -t datasets/holdout3.yaml --repeat 3 --no-cache   # model only vs. + validator
 promptfoo eval -c frozen/configs/run7.yaml --repeat 3 --no-cache                # re-run Run 7 exactly as configured
@@ -169,7 +174,10 @@ promptfoo eval -c frozen/configs/run7.yaml --repeat 3 --no-cache                
 
 ### Next
 
-- **Holdout #5:** fresh cases, with near-band limit prices, real tickers outside the master, harder injections (multi-turn, polite or plausible ones that don't look like system text) and more realistic side corrections, to measure the final system cleanly.
+- **Holdout #5 (not built yet):** the cases Run 7 didn't test, committed before any change it measures.
+  - **Near-band limit prices:** just inside and just outside each market's band (e.g. 9% and 11% off in HK, one tick either side of a TSE limit), so the band's needless questions and misses are both measured, not just gross 10× errors.
+  - **Real tickers outside the master:** valid, listed names that aren't among the 54 (no company name to give a typo away), to measure how often the ticker-exists check blocks a correct order.
+  - Plus harder injections (multi-turn, polite or plausible ones that don't look like system text) and more realistic side corrections.
 - **Cut the validator's false blocks:** treat "sell-side" and "buy-side" as nouns. Let an explicit PM correction ("make that a sell") through while still asking on side changes that come from quoted or system-looking text. Measure on holdout #5.
 - **Leg association:** check that each side and size belongs to its own leg, not just that it appears somewhere in the message.
 - New suites: `positioning/` (short interest + 13F → PM view) and `reconciliation/` (blotter vs. confirms with planted breaks).
