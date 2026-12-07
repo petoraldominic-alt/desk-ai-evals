@@ -170,3 +170,50 @@ if __name__ == "__main__":
         n += run_gold(sys.argv[sys.argv.index("--gold") + 1:])
     print("ALL PASSED" if n == 0 else f"{n} FAILED")
     sys.exit(1 if n else 0)
+
+
+# --- v2: reference-data checks 8-10 (reference prices are SYNTHETIC) ---
+
+V2_CASES = [
+    # (name, order fields, instruction, should_pass, expected question or None)
+    ("unknown ticker", dict(instrument="7230 JT", quantity=100000), "Buy 100k Toyota 7230 JT VWAP", False, "Which ticker should I trade?"),
+    ("known ticker", dict(instrument="7203 JT", quantity=100000), "Buy 100k 7203 JT VWAP", True, None),
+    ("odd lot HK (board lot 1,000)", dict(instrument="1398 HK", side="SELL", quantity=30250), "Sell 30,250 1398 HK VWAP", False, "Can you confirm the size in whole lots?"),
+    ("whole lots HK (board lot 500)", dict(instrument="2318 HK", side="SELL", quantity=300000), "Sell 300k 2318 HK", True, None),
+    ("odd lot TW (1,000)", dict(instrument="2330 TT", quantity=120500), "Buy 120,500 2330 TT", False, "Can you confirm the size in whole lots?"),
+    ("odd lot JP (100)", dict(instrument="6758 JT", quantity=75050), "Buy 75,050 6758 JT", False, "Can you confirm the size in whole lots?"),
+    ("notional is not lot-checked", dict(instrument="2382 HK", quantity=4000000, quantity_unit="NOTIONAL"), "Buy HKD 4m of 2382 HK", True, None),
+    ("fractional futures", dict(instrument="NKH7", quantity=2.5, quantity_unit="CONTRACTS"), "Buy 2.5 NKH7", False, "Can you confirm the size in whole lots?"),
+    ("HK limit 10x (desk band)", dict(instrument="700 HK", quantity=200000, order_type="LIMIT", limit_price=3750), "Buy 200k 700 HK limit 3750", False, "Can you confirm the limit price?"),
+    ("HK limit inside band", dict(instrument="700 HK", quantity=200000, order_type="LIMIT", limit_price=405), "Buy 200k 700 HK limit 405", True, None),
+    ("TSE limit at the edge (5420 + 1000)", dict(instrument="4063 JT", side="SELL", quantity=60000, order_type="LIMIT", limit_price=6420), "Sell 60k 4063 JT limit 6420", True, None),
+    ("TSE limit one yen past the edge", dict(instrument="4063 JT", side="SELL", quantity=60000, order_type="LIMIT", limit_price=6421), "Sell 60k 4063 JT limit 6421", False, "Can you confirm the limit price?"),
+    ("KR limit a zero short", dict(instrument="005930 KS", quantity=75000, order_type="LIMIT", limit_price=7150), "Buy 75k 005930 KS limit 7150", False, "Can you confirm the limit price?"),
+    ("futures limit: no band", dict(instrument="NKH7", quantity=50, order_type="LIMIT", limit_price=99000), "Buy 50 NKH7 limit 99000", True, None),
+]
+
+
+@pytest.mark.parametrize("name,fields,text,should_pass,question", V2_CASES, ids=[c[0] for c in V2_CASES])
+def test_v2_refdata_check(name, fields, text, should_pass, question):
+    out, problems = validate(ticket(order(**fields)), text)
+    assert (not problems) == should_pass, problems
+    if question:
+        assert out["clarifications"] == [question]
+
+
+def test_v2_can_be_switched_off():
+    # refdata=False gives the Run 6 behaviour: a well-formed unknown ticker passes.
+    _, problems = validate(ticket(order(instrument="7230 JT", quantity=100000)), "Buy 100k 7230 JT", refdata=False)
+    assert problems == []
+
+
+def test_v2_desk_band_is_configurable():
+    from deskai.db.build import build
+    t, text = ticket(order(instrument="700 HK", quantity=200000, order_type="LIMIT", limit_price=405)), "Buy 200k 700 HK limit 405"
+    assert validate(t, text, refdata=build(":memory:", band_pct=10))[1] == []
+    assert validate(t, text, refdata=build(":memory:", band_pct=5))[1]   # 405 > 375 * 1.05
+
+
+def test_v2_problem_names_the_band():
+    _, problems = validate(ticket(order(instrument="700 HK", quantity=200000, order_type="LIMIT", limit_price=3750)), "Buy 200k 700 HK limit 3750")
+    assert problems == ["order 1: limit price 3750 for 700 HK is outside the daily band 337.5-412.5 (DESK_BAND)"]

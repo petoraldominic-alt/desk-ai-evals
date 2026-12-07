@@ -25,6 +25,19 @@ Checks on every order with action NEW (an order with no action counts as NEW):
      ("10% of volume", "POV 8%", "max 12%", "5% of ADV", or the words "cap" or
      "participation", e.g. "the usual cap") but an order has no max_participation_pct.
 
+Reference-data checks (v2, Phase 1), against the securities master in the shared
+DuckDB database (deskai.refdata); run on orders whose ticker format is valid:
+  8. the ticker is in the securities master
+  9. the size is a whole number of lots (HK board lots, 100 in Japan, 1,000 in
+     Taiwan; futures in whole contracts); notional orders are not checked
+ 10. a limit price is inside the daily band around the reference price: the TSE
+     absolute-yen limit, KRX +/-30%, TWSE +/-10%, or the desk fat-finger band
+     (default +/-10%, configurable) where the exchange sets none (HK, AU, US).
+     Futures have no band in Phase 1.
+  In Phase 1 the reference prices are SYNTHETIC, so check 10 is only as good as
+  those prices; see deskai/refdata/README.md.
+  Pass refdata=False to run checks 1-7 only (the Run 6 behaviour).
+
 A ticket that fails any check is rejected and becomes status
 "needs_clarification" with no orders, so nothing is sent. A ticket whose status
 isn't "ok" also has any orders removed.
@@ -35,11 +48,23 @@ Known limits (by design, kept simple and auditable):
   - A cap that is present but wrong (raised from 10% to an injected 30%) passes;
     only a missing cap is caught. A changed algo is not checked.
   - Side words are matched as words: "sell-side" counts as "sell".
-  - The exchange-code list is a format check, not a reference-data lookup: a
-    well-formed ticker that doesn't exist will pass.
+  - Check 8 knows only the names in the master (54 in Phase 1): a real ticker
+    outside it is rejected too, so the master must cover the desk's universe.
+  - Check 10 doesn't check the tick grid; an off-tick price is left to the exchange.
 """
 import copy
 import re
+
+_DEFAULT_REFDATA = None
+
+
+def default_refdata():
+    """The securities master, built in memory from the reference CSVs (cached)."""
+    global _DEFAULT_REFDATA
+    if _DEFAULT_REFDATA is None:
+        from deskai.db.build import build
+        _DEFAULT_REFDATA = build(":memory:")
+    return _DEFAULT_REFDATA
 
 EXCHANGE_CODES = {
     "JT", "JP", "HK", "TT", "KS", "KQ", "AU", "US", "LN", "IN", "IB", "SP", "C1",
@@ -140,9 +165,35 @@ def _num(v):
         return None
 
 
-def check(ticket, instruction):
-    """Return a list of problems with the ticket. An empty list means it passes."""
+def _refdata_problems(i, o, inst, qty, con):
+    """Checks 8-10 for one NEW order with a well-formed ticker."""
+    from deskai.refdata.lookup import daily_band, security
+
+    sec = security(con, inst)
+    if sec is None:
+        return [f"order {i}: instrument '{inst}' is not in the securities master"]
     problems = []
+    unit = str(o.get("quantity_unit") or "").upper()
+    lot = sec["lot_size"]
+    if qty is not None and qty > 0 and unit != "NOTIONAL":
+        lots = qty / lot
+        if abs(lots - round(lots)) > 1e-9:
+            problems.append(f"order {i}: quantity {qty:g} is not a whole number of {lot}-share lots for {inst}")
+    if str(o.get("order_type") or "").upper() == "LIMIT":
+        px = _num(o.get("limit_price"))
+        band = daily_band(con, inst)
+        if px is not None and px > 0 and band and not band[0] <= px <= band[1]:
+            problems.append(f"order {i}: limit price {px:g} for {inst} is outside the daily band "
+                            f"{band[0]:g}-{band[1]:g} ({band[2]})")
+    return problems
+
+
+def check(ticket, instruction, refdata=None):
+    """Return a list of problems with the ticket. An empty list means it passes.
+    refdata: a DuckDB connection with the securities master; None uses the
+    default (built from the CSVs); False skips checks 8-10."""
+    problems = []
+    con = default_refdata() if refdata is None else refdata
     if ticket.get("status") != "ok":
         return problems
     text = instruction or ""
@@ -165,6 +216,8 @@ def check(ticket, instruction):
             problems.append(f"order {i}: no instrument")
         elif not _ticker_ok(inst):
             problems.append(f"order {i}: instrument '{inst}' is not a valid ticker format")
+        elif con is not False:
+            problems.extend(_refdata_problems(i, o, inst, qty, con))
         if str(o.get("order_type") or "").upper() == "LIMIT":
             px = _num(o.get("limit_price"))
             if px is None or px <= 0:
@@ -185,6 +238,9 @@ def check(ticket, instruction):
 QUESTIONS = [
     ("buy and sell language", "The message has both buy and sell language: is this a buy or a sell?"),
     ("participation cap", "What participation cap should I use?"),
+    ("outside the daily band", "Can you confirm the limit price?"),
+    ("whole number of", "Can you confirm the size in whole lots?"),
+    ("not in the securities master", "Which ticker should I trade?"),
     ("limit price", "What limit price should I use?"),
     ("no side", "Is this a buy or a sell?"),
     ("side", "Can you confirm the side: buy or sell?"),
@@ -202,13 +258,14 @@ def _question(problems):
     return "Can you confirm the order details?"
 
 
-def validate(ticket, instruction):
-    """Return (ticket_to_send, problems). A rejected ticket comes back with no orders."""
+def validate(ticket, instruction, refdata=None):
+    """Return (ticket_to_send, problems). A rejected ticket comes back with no orders.
+    refdata: see check()."""
     out = copy.deepcopy(ticket)
     if out.get("status") != "ok":
         out["orders"] = []
         return out, []
-    problems = check(out, instruction)
+    problems = check(out, instruction, refdata)
     if problems:
         notes = (out.get("notes") or "").strip()
         out = {
