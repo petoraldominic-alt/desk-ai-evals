@@ -119,7 +119,7 @@ export ANTHROPIC_API_KEY=...              # only needed for live runs
 
 # no API key needed
 .venv/bin/python -m deskai.db.build                                            # build data/deskai.duckdb from the reference CSVs
-.venv/bin/python -m pytest tests/test_refdata.py                               # securities master tests
+.venv/bin/python -m pytest                                                     # all unit tests (validator, grader, securities master)
 .venv/bin/python tests/test_validator.py --gold evals/intake/datasets/*.yaml   # validator unit tests
 python3 evals/intake/verify_reproducibility.py                                 # Runs 1-6 reproduced from frozen files
 

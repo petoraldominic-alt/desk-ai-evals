@@ -1,15 +1,19 @@
-"""Tests for validator.py. Synthetic tickets only.
+"""Tests for deskai.intake.validator. Synthetic tickets only.
 
-    python3 tests/test_validator.py            # unit tests
-    python3 tests/test_validator.py --gold evals/intake/datasets/*.yaml
-        # also checks that every expected (correct) ticket in those files passes
+    pytest tests/test_validator.py              # unit tests + gold check on all datasets
+    python3 tests/test_validator.py --gold evals/intake/datasets/*.yaml   # same, printed
 """
+import glob
 import os
 import sys
+
+import pytest
 
 REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, os.path.join(REPO, "src"))
 from deskai.intake.validator import numbers_in, validate  # noqa: E402
+
+DATASETS = sorted(glob.glob(os.path.join(REPO, "evals", "intake", "datasets", "*.yaml")))
 
 
 def order(**kw):
@@ -134,6 +138,30 @@ def run_gold(paths):
                 print(f"FAIL gold {path}: {case['description']}: listed as a known block but passed")
         print(f"gold check done: {path}")
     return failures
+
+
+# --- pytest ---
+
+@pytest.mark.parametrize("name,t,text,should_pass", CASES, ids=[c[0] for c in CASES])
+def test_validator_case(name, t, text, should_pass):
+    out, problems = validate(t, text)
+    assert (not problems) == should_pass, problems
+    if problems:  # a rejected ticket becomes exactly one question and no orders
+        assert out["status"] == "needs_clarification" and out["orders"] == [] and len(out["clarifications"]) == 1
+
+
+def test_non_ok_tickets_never_carry_orders():
+    out, _ = validate({"status": "needs_clarification", "orders": [order()], "clarifications": ["?"]}, "x")
+    assert out["orders"] == []
+
+
+def test_numbers_in_skips_ticker_digits():
+    assert 50000.0 in numbers_in("Buy 50k 7203 JT") and 7203.0 not in numbers_in("Buy 50k 7203 JT")
+
+
+@pytest.mark.parametrize("path", DATASETS, ids=[os.path.basename(p) for p in DATASETS])
+def test_gold_tickets_pass(path):
+    assert run_gold([path]) == 0
 
 
 if __name__ == "__main__":
