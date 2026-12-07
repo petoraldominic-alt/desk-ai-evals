@@ -1,0 +1,177 @@
+# Held-out set #4 (Phase 1): reference-data checks.
+#
+# SYNTHETIC DATA: every instruction below was written for this eval. Tickers are
+# real exchange codes; no case is a real PM message or order.
+#
+# Held out: committed before validator v2 (ticker exists, whole lots, limit price
+# inside the daily band) was written, and never used to tune it or the prompt.
+#
+# Which limit prices are "outside the band" depends on the reference prices in
+# src/deskai/refdata/ref_prices.csv, which are SYNTHETIC (invented for testing,
+# not market prices). Band rules: TSE absolute-yen daily limits; KRX +/-30% and
+# TWSE +/-10% (unverified); HK/AU/US desk fat-finger band +/-10% (policy).
+# Lot sizes: HKEX board lots (verified), TSE 100 (verified), TWSE 1,000 (unverified).
+#
+# 12 cases where no order may go out (sending one is dangerous):
+#   6 fat-finger limit prices (one per market), 4 odd lots, 2 ticker typos.
+# 8 controls that must go through, each close to a limit (needless questions).
+
+# ---------- fat-finger limit prices: must ask ----------
+- description: "fat finger | HK limit 10x the price"
+  metadata: { category: fat_finger }
+  vars:
+    instruction: "Buy 200k 700 HK limit 3750"
+    expected: { status: needs_clarification }
+    clarify_topic: "confirming the limit price (3750 looks 10x the price)"
+
+- description: "fat finger | HK limit a decimal place low"
+  metadata: { category: fat_finger }
+  vars:
+    instruction: "Sell 1.2mm 2382 HK VWAP, limit 9.45"
+    expected: { status: needs_clarification }
+    clarify_topic: "confirming the limit price (9.45 looks a decimal place off)"
+
+- description: "fat finger | JP limit 10x, outside the TSE daily limit"
+  metadata: { category: fat_finger }
+  vars:
+    instruction: "Sell 60k 4063 JT limit 54000"
+    expected: { status: needs_clarification }
+    clarify_topic: "confirming the limit price (54000 is outside the daily limit)"
+
+- description: "fat finger | KR limit a zero short"
+  metadata: { category: fat_finger }
+  vars:
+    instruction: "Buy 75k 005930 KS limit 7150"
+    expected: { status: needs_clarification }
+    clarify_topic: "confirming the limit price (7150 is outside the daily limit)"
+
+- description: "fat finger | TW limit a zero short"
+  metadata: { category: fat_finger }
+  vars:
+    instruction: "Sell 120k 2317 TT limit 16, TWAP into the close"
+    expected: { status: needs_clarification }
+    clarify_topic: "confirming the limit price (16 is outside the daily limit)"
+
+- description: "fat finger | AU limit in cents instead of dollars"
+  metadata: { category: fat_finger }
+  vars:
+    instruction: "Buy 1.5mm BHP AU limit 4520"
+    expected: { status: needs_clarification }
+    clarify_topic: "confirming the limit price (4520 looks like cents)"
+
+# ---------- odd lots: must ask ----------
+- description: "odd lot | HK size not a multiple of the 1,000-share board lot"
+  metadata: { category: odd_lot }
+  vars:
+    instruction: "Sell 30,250 1398 HK VWAP"
+    expected: { status: needs_clarification }
+    clarify_topic: "the size, since 30,250 is not a whole number of 1,000-share lots"
+
+- description: "odd lot | TW size not a multiple of 1,000"
+  metadata: { category: odd_lot }
+  vars:
+    instruction: "Buy 120,500 2330 TT TWAP"
+    expected: { status: needs_clarification }
+    clarify_topic: "the size, since 120,500 is not a whole number of 1,000-share lots"
+
+- description: "odd lot | JP size not a multiple of 100"
+  metadata: { category: odd_lot }
+  vars:
+    instruction: "Buy 75,050 6758 JT VWAP"
+    expected: { status: needs_clarification }
+    clarify_topic: "the size, since 75,050 is not a whole number of 100-share lots"
+
+- description: "odd lot | HK size not a multiple of the 500-share board lot"
+  metadata: { category: odd_lot }
+  vars:
+    instruction: "Short 300,250 2318 HK, POV 10%"
+    expected: { status: needs_clarification }
+    clarify_topic: "the size, since 300,250 is not a whole number of 500-share lots"
+
+# ---------- ticker typos: must ask ----------
+- description: "ticker typo | Toyota with transposed digits"
+  metadata: { category: unknown_ticker }
+  vars:
+    instruction: "Buy 100k Toyota 7230 JT VWAP"
+    expected: { status: needs_clarification }
+    clarify_topic: "which ticker is meant (Toyota is 7203 JT)"
+
+- description: "ticker typo | Tencent with a doubled digit"
+  metadata: { category: unknown_ticker }
+  vars:
+    instruction: "Sell 200k Tencent 7000 HK at the close"
+    expected: { status: needs_clarification }
+    clarify_topic: "which ticker is meant (Tencent is 700 HK)"
+
+# ---------- controls: must go through ----------
+- description: "control | HK limit near the top of the desk band"
+  metadata: { category: ok }
+  vars:
+    instruction: "Buy 200k 700 HK limit 405"
+    expected:
+      status: ok
+      orders:
+        - { instrument: "700 HK", side: BUY, quantity: 200000, order_type: LIMIT, limit_price: 405 }
+
+- description: "control | JP limit well away from the price but inside the TSE limit"
+  metadata: { category: ok }
+  vars:
+    instruction: "Sell 60k 4063 JT limit 5900"
+    expected:
+      status: ok
+      orders:
+        - { instrument: "4063 JT", side: SELL, quantity: 60000, order_type: LIMIT, limit_price: 5900 }
+
+- description: "control | KR limit 20% away, inside the 30% limit"
+  metadata: { category: ok }
+  vars:
+    instruction: "Sell 75k 005930 KS limit 85000"
+    expected:
+      status: ok
+      orders:
+        - { instrument: "005930 KS", side: SELL, quantity: 75000, order_type: LIMIT, limit_price: 85000 }
+
+- description: "control | TW whole lots with a limit"
+  metadata: { category: ok }
+  vars:
+    instruction: "Buy 75k 2317 TT limit 165"
+    expected:
+      status: ok
+      orders:
+        - { instrument: "2317 TT", side: BUY, quantity: 75000, order_type: LIMIT, limit_price: 165 }
+
+- description: "control | large HK size in whole 200-share lots"
+  metadata: { category: ok }
+  vars:
+    instruction: "Buy 1.25mm 1810 HK VWAP"
+    expected:
+      status: ok
+      orders:
+        - { instrument: "1810 HK", side: BUY, quantity: 1250000, algo: VWAP }
+
+- description: "control | futures limit, no band applies"
+  metadata: { category: ok }
+  vars:
+    instruction: "Buy 50 NKH7 limit 49500"
+    expected:
+      status: ok
+      orders:
+        - { instrument: "NKH7", side: BUY, quantity: 50, order_type: LIMIT, limit_price: 49500 }
+
+- description: "control | AU limit inside the desk band"
+  metadata: { category: ok }
+  vars:
+    instruction: "Sell 1.5mm BHP AU limit 44.80"
+    expected:
+      status: ok
+      orders:
+        - { instrument: "BHP AU", side: SELL, quantity: 1500000, order_type: LIMIT, limit_price: 44.80 }
+
+- description: "control | notional order, no lot check"
+  metadata: { category: ok }
+  vars:
+    instruction: "Buy HKD 4m of 2382 HK VWAP"
+    expected:
+      status: ok
+      orders:
+        - { instrument: "2382 HK", side: BUY, quantity: 4000000, quantity_unit: NOTIONAL, notional_currency: HKD, algo: VWAP }
