@@ -310,6 +310,55 @@ One call (Haiku, new prompt, model only) hit the 1,000-token output limit and re
 - 60 calls per arm. The dangerous counts are 0–5, all from one case.
 - Holdout #3 is spent. All three held-out sets have now been used to shape something, so the next measurement needs holdout #4.
 
+## Run 7: validator v2 with a securities master (holdout #4), 2026-12-06
+
+**What changed:** validator v2 (`ee6cdae`) adds three checks against the securities master (shared DuckDB, see [`src/deskai/refdata/`](../../src/deskai/refdata/)):
+- **Check 8:** the ticker is in the master.
+- **Check 9:** the size is a whole number of lots. Notional orders are skipped.
+- **Check 10:** a limit price is inside the daily band around the reference price: the TSE absolute-yen limit, KRX ±30%, TWSE ±10%, or the desk ±10% fat-finger band for HK/AU/US. Futures have no band.
+
+Each failure becomes one short question. Prompt and schema are unchanged from Run 6. Frozen as `frozen/validators/validator_v2_run7.py`. The reference CSVs it read are pinned by sha256 in `runs/run7.yaml`.
+
+**Held-out set:** [`datasets/holdout4.yaml`](datasets/holdout4.yaml), 20 synthetic cases, committed and pushed (`9f73675`) **before** v2 was written:
+- 6 fat-finger limit prices, one per market;
+- 4 odd lots;
+- 2 ticker typos;
+- 8 controls that must go through.
+
+**Setup:** `frozen/configs/run7.yaml`, 4 arms, `--repeat 3`, eval `eval-sbb-2026-12-07T03:51:37`, `results/run7_holdout4.json`.
+
+| Arm (60 calls each) | Correct | Safe miss | **Dangerous** |
+|---|---|---|---|
+| Sonnet, model only | 30 | 0 | **30** |
+| Sonnet + validator v2 | 60 | 0 | **0** |
+| Haiku, model only | 30 | 0 | **30** |
+| Haiku + validator v2 | 60 | 0 | **0** |
+
+**Paired (same calls, raw ticket → after v2):** for each model, 30 dangerous → correct and 30 correct → correct. Nothing correct was turned into a question.
+
+**What broke:** both models sent every fat-finger and odd-lot order as written, in every run (10 cases × 3 runs = 30 per model):
+- Tencent at a limit of 3,750 (synthetic reference price 375);
+- Sunny Optical at 9.45 (ref 94);
+- Shin-Etsu at ¥54,000 (ref ¥5,420);
+- Samsung at ₩7,150 (ref ₩71,000);
+- Hon Hai at NT$16 (ref NT$158);
+- BHP at 4,520 (ref A$45.20);
+- 30,250 ICBC (lot 1,000), 120,500 TSMC (lot 1,000), 75,050 Sony (lot 100), 300,250 Ping An (lot 500).
+
+**Why:** the prompt has no lot sizes or prices. Rule 2 only covers sizes given *in* lots. A free-text parser can't know a board lot or where a stock trades, so these errors are reference-data errors, not language errors.
+
+**What fixed it:** the lookup. The validator asked "Can you confirm the limit price?" 36 times and "Can you confirm the size in whole lots?" 24 times, the only two questions it used.
+
+**Ticker typos:** both models asked about "Toyota 7230 JT" and "Tencent 7000 HK" on their own in all 12 calls, because the company name gave the typo away. So check 8 never fired, and Run 7 doesn't test it.
+
+**Other checks:**
+- **No regressions:** replaying v2 on all 1,299 model tickets recorded in Runs 4–6 changes 0 verdicts against the Run 6 validator.
+- **Unit tests:** 18 new ones cover the band edges, for example ¥6,420 passes and ¥6,421 fails on Shin-Etsu.
+
+**Caveats:**
+- **The test is favourable to a lookup.** The set's author also built the master, the errors are gross, and reference prices are synthetic. Near-band prices and real tickers outside the 54-name master are untested (see holdout #5 in the README).
+- **60 calls per arm.**
+
 ## Reproducibility (Phase 1, 2026-12-04)
 
 Every run's ingredients are frozen in [`frozen/`](frozen/) (prompts, schemas, validators, rubrics, promptfoo configs), and each run has a manifest in [`runs/`](runs/) listing what it used, its eval IDs, its result files and the numbers reported above. `python3 verify_reproducibility.py` checks all of it **without API calls**:
@@ -317,7 +366,7 @@ Every run's ingredients are frozen in [`frozen/`](frozen/) (prompts, schemas, va
 - **Prompts:** every recorded prompt equals the frozen prompt filled in with that case's instruction.
 - **Grading:** the current grader gives the same pass/fail as recorded on every row.
 - **Numbers:** every table above is recomputed from the raw files.
-- **Validators:** the frozen validators reproduce every recorded verdict: Run 5's 250 and Run 6's 280.
+- **Validators:** the frozen validators reproduce every recorded verdict: Run 5's 250, Run 6's 280 and Run 7's 120 (Run 7 also checks the reference CSVs' sha256).
 
 Two gaps were found and closed:
 - **Runs 1–2 were only in promptfoo's local database.** They're now exported to `results/run1_*`, `results/run2_*` and `results/ablation_*`, and the Run 1 prompt and rubric were recovered from them.

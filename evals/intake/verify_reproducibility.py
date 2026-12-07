@@ -1,4 +1,4 @@
-"""Check that every recorded run (Runs 1-6) is reproduced by the frozen files.
+"""Check that every recorded run (Runs 1-7) is reproduced by the frozen files.
 
 No API calls. For each run manifest in runs/ and each result file it lists:
   1. prompt:   every recorded prompt equals the frozen prompt filled in with the
@@ -23,6 +23,7 @@ import yaml
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(ROOT)), "src"))  # validator v2 imports deskai
 from buckets import bucket, provider_label  # noqa: E402
 from graders.order_match import grade  # noqa: E402
 
@@ -143,10 +144,21 @@ def check_posthoc(run):
     print("  ok   run 6 post-hoc replay table" if not any("post-hoc" in f for f in failures) else "  --   post-hoc replay has failures")
 
 
+def check_refdata(run):
+    """Validators from v2 on read the securities master: its CSVs must be the ones the run used."""
+    import hashlib
+    repo = os.path.dirname(os.path.dirname(ROOT))
+    for path, want in (run.get("refdata_sha256") or {}).items():
+        got = hashlib.sha256(open(os.path.join(repo, path), "rb").read()).hexdigest()
+        if got != want:
+            fail(f"run {run['run']}: {path} changed since the run (sha256 {got[:12]} != {want[:12]})")
+
+
 def main():
     for fn in sorted(os.listdir(os.path.join(ROOT, "runs"))):
         run = yaml.safe_load(open(os.path.join(ROOT, "runs", fn)))
         print(f"Run {run['run']}: {run['summary']}")
+        check_refdata(run)
         for res in run["results"]:
             check_file(run, res)
         check_posthoc(run)

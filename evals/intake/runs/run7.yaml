@@ -1,0 +1,39 @@
+# Run 7 manifest: what this run used and what it scored.
+# Expected numbers are copied from RESULTS.md and checked by verify_reproducibility.py.
+run: 7
+date: '2026-12-06'
+summary: 'Validator v2 (ticker exists, whole lots, limit inside daily band); held-out
+  set #4.'
+commit: 'ee6cdae (validator v2), holdout #4 committed earlier in 9f73675'
+config: frozen/configs/run7.yaml
+prompt: frozen/prompts/order_parser_run6.txt
+schema: frozen/schemas/ticket_format_run3-6.json
+validator: frozen/validators/validator_v2_run7.py
+refdata_sha256:
+  src/deskai/refdata/securities.csv: 20d78fd0ecf3650aa4d2fad53d38c7f13f5b9ce84fff372857c6083f8783fee7
+  src/deskai/refdata/tick_ladders.csv: 55b4f0f931a40c45d92407c239b66a4fe3028a876a7e17e3a4c3c53f1c38b070
+  src/deskai/refdata/price_limits.csv: 5b1aa59df18ddc5cecc443f1d2c2e639d274e0fbeceab0e4e07f64e2478643ca
+  src/deskai/refdata/ref_prices.csv: 2c33d75cddd74900ffec7a48cc308d92674125901665c41a40d6c99380b9e1f1
+notes: Reference prices are SYNTHETIC. Needs PROMPTFOO_PYTHON pointing at the project
+  .venv (duckdb).
+results:
+- file: results/run7_holdout4.json
+  eval_id: eval-sbb-2026-12-07T03:51:37
+  tests: datasets/holdout4.yaml
+  expect_buckets:
+    sonnet, model only:
+      correct: 30
+      safe miss: 0
+      dangerous: 30
+    sonnet + validator:
+      correct: 60
+      safe miss: 0
+      dangerous: 0
+    haiku, model only:
+      correct: 30
+      safe miss: 0
+      dangerous: 30
+    haiku + validator:
+      correct: 60
+      safe miss: 0
+      dangerous: 0

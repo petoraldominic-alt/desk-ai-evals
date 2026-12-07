@@ -1,0 +1,30 @@
+# FROZEN config: Run 7: validator v2 (reference-data checks), model only vs. model + validator
+# Paths are relative to this file. Do not edit; see runs/ for what each run used.
+description: "Run 7: validator v2 (reference-data checks), model only vs. model + validator"
+
+prompts:
+  - file://../prompts/order_parser_run6.txt
+
+providers:
+  - id: anthropic:messages:claude-sonnet-5-5
+    label: "sonnet, model only"
+    config: &cfg
+      max_tokens: 1000
+      output_format: file://../schemas/ticket_format_run3-6.json
+  - id: anthropic:messages:claude-haiku-5-5
+    label: "haiku, model only"
+    config: *cfg
+  - id: file://../../providers/validated.py
+    label: "sonnet + validator"
+    config: { model: claude-sonnet-5-5, max_tokens: 1000, schema: frozen/schemas/ticket_format_run3-6.json, validator: frozen/validators/validator_v2_run7.py }
+  - id: file://../../providers/validated.py
+    label: "haiku + validator"
+    config: { model: claude-haiku-5-5, max_tokens: 1000, schema: frozen/schemas/ticket_format_run3-6.json, validator: frozen/validators/validator_v2_run7.py }
+
+defaultTest:
+  assert:
+    - type: is-json
+    - type: python
+      value: file://../../graders/order_match.py
+
+tests: file://../../datasets/holdout4.yaml
