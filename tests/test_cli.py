@@ -91,3 +91,37 @@ def test_bad_ticket_json(tmp_path):
     p.write_text("{not json")
     with pytest.raises(SystemExit, match="not valid JSON"):
         cli.main(["intake", "x", "--ticket", str(p)])
+
+
+# --- execute and tca (offline: SYNTHETIC market, no API calls) ---
+
+VWAP_TICKET = {"status": "ok", "clarifications": [], "notes": "",
+               "orders": [{"action": "NEW", "instrument": "700 HK", "side": "BUY", "quantity": 200000,
+                           "algo": "VWAP", "max_participation_pct": 10}]}
+
+
+def test_execute_then_tca(capsys, ticket_file, tmp_path):
+    db = str(tmp_path / "desk.duckdb")
+    f = ticket_file(VWAP_TICKET)
+    for broker in ("Broker A", "Broker D"):
+        code, out = run(capsys, "execute", "Buy 200k 700 HK VWAP, max 10% of volume", "--ticket", f,
+                        "--broker", broker, "--db", db)
+        assert code == 0 and "filled 200,000 (100%)" in out and "-0.0" not in out
+    code, out = run(capsys, "tca", "--db", db)
+    assert code == 0 and "Broker A" in out and "Broker D" in out and "too few orders to rank" in out
+    code, out = run(capsys, "tca", "--db", db, "--json")
+    d = json.loads(out)
+    assert len(d["orders"]) == 2 and {g["group"] for g in d["ranking"]} == {"Broker A", "Broker D"}
+
+
+def test_execute_refuses_a_rejected_ticket(capsys, ticket_file, tmp_path):
+    bad = json.loads(json.dumps(TICKET))
+    bad["orders"][0]["limit_price"] = 3750
+    code, out = run(capsys, "execute", "Buy 200k 700 HK limit 3750", "--ticket", ticket_file(bad),
+                    "--db", str(tmp_path / "desk.duckdb"))
+    assert code == 2 and "Not executed" in out and "Can you confirm the limit price?" in out
+
+
+def test_tca_with_no_orders(capsys, tmp_path):
+    code, out = run(capsys, "tca", "--db", str(tmp_path / "empty.duckdb"))
+    assert code == 1 and "No orders" in out

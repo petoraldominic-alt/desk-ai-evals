@@ -5,6 +5,10 @@
     echo '{...}' | deskai intake "..." --ticket -              # ticket from stdin
     deskai intake "..." --json                                 # machine-readable output
 
+    deskai execute "Buy 200k 700 HK VWAP" --ticket t.json --broker "Broker B" --date 2027-01-04
+        # validate the ticket, then fill it against SYNTHETIC bars (no API call)
+    deskai tca --by broker                                     # costs per order and broker ranking
+
 Exit codes: 0 = the order would be sent, 2 = the ticket needs clarification
 (nothing sent), 1 = error.
 """
@@ -83,6 +87,97 @@ def intake(args):
     return 0 if sent else 2
 
 
+def _desk_db(path):
+    """The shared database file, built from the reference CSVs if it doesn't exist yet."""
+    from deskai.db.build import DEFAULT_DB as BUILT, build
+    path = path or BUILT
+    if not os.path.exists(path):
+        build(path).close()
+    import duckdb
+    return duckdb.connect(path)
+
+
+def execute_cmd(args):
+    import datetime as dt
+
+    from deskai.execution.engine import execute
+    from deskai.marketsim.simulate import simulate
+    from deskai.tca.engine import order_tca
+
+    con = _desk_db(args.db)
+    ticket = _read_ticket(args.ticket)
+    final, problems = validate(ticket, args.instruction, refdata=con)
+    if problems or final.get("status") != "ok" or not final.get("orders"):
+        print("Not executed: the validator did not pass this ticket.")
+        for p in problems:
+            print(f"  - {p}")
+        for q in final.get("clarifications") or []:
+            print(f"Question to PM: {q}")
+        return 2
+    date = dt.date.fromisoformat(args.date)
+    n0 = con.execute("SELECT count(*) FROM orders").fetchone()[0]
+    for k, o in enumerate(final["orders"], 1):
+        if (o.get("action") or "NEW") != "NEW":
+            print(f"order {k}: {o.get('action')} skipped (only NEW orders execute)")
+            continue
+        if str(o.get("quantity_unit") or "SHARES").upper() not in ("SHARES",):
+            print(f"order {k}: {o.get('quantity_unit')} orders are not simulated in Phase 2 (shares only)")
+            continue
+        ticker = o["instrument"].strip().upper()
+        if not con.execute("SELECT count(*) FROM market_bars WHERE ticker = ? AND trade_date = ?",
+                           [ticker, date]).fetchone()[0]:
+            simulate(con, [ticker], [date], seed=args.seed)
+        algo = (o.get("algo") or "VWAP").upper()
+        order = dict(order_id=f"ORD-{date:%Y%m%d}-{n0 + k:04d}", ticker=ticker, side=o["side"],
+                     quantity=int(o["quantity"]), algo=algo, broker=args.broker,
+                     max_participation_pct=o.get("max_participation_pct"), limit_price=o.get("limit_price"),
+                     start_time=o.get("start_time"), end_time=o.get("end_time"))
+        row, fills = execute(con, order, date, seed=args.seed)
+        r = order_tca(con, row["order_id"])
+        print(f"{row['order_id']}  {row['side']} {row['quantity']:,} {ticker} {algo} via {args.broker}"
+              + ("" if o.get("algo") else " (no algo given: VWAP)"))
+        print(f"  filled {row['filled_quantity']:,} ({r['fill_rate']:.0%}) in {len(fills)} fills, "
+              f"avg {r['avg_price'] if r['avg_price'] is not None else float('nan'):,.2f}, arrival {r['arrival_price']:,.2f}")
+        print(f"  shortfall {r['is_bps']:+.1f} bps (execution {r['is_execution_bps']:+.1f}, unfilled {r['is_opportunity_bps']:+.1f}); "
+              f"vs VWAP {_bps(r['vs_vwap_bps'])}; vs close {_bps(r['vs_close_bps'])}  (positive = cost; SYNTHETIC market)")
+    return 0
+
+
+def _bps(x):
+    return "n/a" if x is None else f"{x:+.1f} bps"
+
+
+def tca_cmd(args):
+    from deskai.tca.engine import compare, order_tca, ranking
+
+    con = _desk_db(args.db)
+    ids = [r[0] for r in con.execute("SELECT order_id FROM orders ORDER BY order_id").fetchall()]
+    if not ids:
+        print("No orders in the database yet: run deskai execute first.")
+        return 1
+    rows = [order_tca(con, i) for i in ids]
+    if args.json:
+        print(json.dumps({"orders": rows, "ranking": ranking(rows, by=args.by, metric=args.metric)},
+                         indent=2, default=str))
+        return 0
+    print(f"{'order':18s} {'ticker':10s} {'side':12s} {'algo':5s} {'broker':9s} {'fill':>5s} "
+          f"{'IS':>8s} {'vsVWAP':>8s} {'vsClose':>8s}")
+    for r in rows:
+        print(f"{r['order_id']:18s} {r['ticker']:10s} {r['side']:12s} {r['algo']:5s} {r['broker']:9s} "
+              f"{r['fill_rate']:5.0%} {r['is_bps']:+8.1f} {_bps(r['vs_vwap_bps'])[:-4]:>8s} {_bps(r['vs_close_bps'])[:-4]:>8s}")
+    rank = ranking(rows, by=args.by, metric=args.metric)
+    print(f"\nRanking by {args.by}, {args.metric} (bps, positive = cost, notional-weighted, 95% CI):")
+    for g in rank:
+        ci = f"[{g['ci_low']:+.1f}, {g['ci_high']:+.1f}]" if g["ci_low"] is not None else "[n/a]"
+        print(f"  {g['rank']}. {str(g['group']):10s} {g['mean_bps']:+7.1f}  {ci:18s} n={g['n']}"
+              + ("" if g["enough_data"] else "  (too few orders to rank)"))
+    if len(rank) >= 2:
+        c = compare(rank[0], rank[-1])
+        print(f"Best vs worst: {c['diff_bps']:+.1f} bps, "
+              + ("significant" if c["significant"] else "NOT significant at 95%"))
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="deskai", description="Execution-desk tools, measured by evals.")
     sub = ap.add_subparsers(dest="command", required=True)
@@ -93,8 +188,24 @@ def main(argv=None):
     p.add_argument("--db", help="a built DuckDB file (python -m deskai.db.build); default: build in memory")
     p.add_argument("--band-pct", type=float, help="desk fat-finger band for HK/AU/US, %% (default 10)")
     p.add_argument("--json", action="store_true", help="print JSON")
+    e = sub.add_parser("execute", help="validate a ticket, then fill it against SYNTHETIC market data")
+    e.add_argument("instruction", help="the PM's instruction (the validator checks the ticket against it)")
+    e.add_argument("--ticket", required=True, metavar="FILE", help="intake ticket JSON (or - for stdin)")
+    e.add_argument("--broker", default="Broker A", help="a FICTIONAL broker: Broker A-E")
+    e.add_argument("--date", default="2027-01-04", help="trading date to simulate (YYYY-MM-DD)")
+    e.add_argument("--seed", type=int, default=7)
+    e.add_argument("--db", help="database file (default data/deskai.duckdb, built if missing)")
+    t = sub.add_parser("tca", help="transaction cost analysis of the executed orders")
+    t.add_argument("--by", default="broker", choices=["broker", "algo", "ticker", "side"])
+    t.add_argument("--metric", default="is_bps", choices=["is_bps", "vs_vwap_bps", "vs_close_bps"])
+    t.add_argument("--db")
+    t.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
     try:
+        if args.command == "execute":
+            return execute_cmd(args)
+        if args.command == "tca":
+            return tca_cmd(args)
         return intake(args)
     except RuntimeError as e:  # API errors
         print(f"error: {e}", file=sys.stderr)

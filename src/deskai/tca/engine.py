@@ -53,7 +53,7 @@ def order_tca(con, order_id):
                                 WHERE ticker = ? AND ts_local BETWEEN ? AND ?""",
                              [order["ticker"], order["start_local"], interval_end]).fetchone()
     execution = s * (P - A) / A * 1e4 * q / Q if q else 0.0
-    opportunity = s * (C - A) / A * 1e4 * (Q - q) / Q
+    opportunity = s * (C - A) / A * 1e4 * (Q - q) / Q + 0.0   # + 0.0: no '-0.0' when fully filled
     return dict(
         order_id=order_id, ticker=order["ticker"], side=order["side"], algo=order["algo"], broker=order["broker"],
         trade_date=order["trade_date"], quantity=Q, filled_quantity=q, fill_rate=q / Q,
