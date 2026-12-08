@@ -49,3 +49,45 @@ CREATE TABLE desk_config (
     value VARCHAR NOT NULL,
     note  VARCHAR
 );
+
+-- Phase 2: trading sessions. Local exchange time; a CLOSE_AUCTION row is the
+-- order-input window, matched once at end_local. LUNCH = no matching.
+CREATE TABLE sessions (
+    exchange_mic VARCHAR NOT NULL,
+    timezone     VARCHAR NOT NULL,
+    seq          INTEGER NOT NULL,
+    phase        VARCHAR NOT NULL CHECK (phase IN ('CONTINUOUS', 'LUNCH', 'CLOSE_AUCTION')),
+    start_local  VARCHAR NOT NULL,
+    end_local    VARCHAR NOT NULL,
+    source       VARCHAR NOT NULL,
+    status       VARCHAR NOT NULL CHECK (status IN ('verified', 'unverified', 'interpretation')),
+    PRIMARY KEY (exchange_mic, seq)
+);
+
+-- Phase 2: SYNTHETIC market simulation inputs and output.
+CREATE TABLE sim_params (
+    ticker        VARCHAR PRIMARY KEY REFERENCES securities (ticker),
+    adv_shares    BIGINT NOT NULL CHECK (adv_shares > 0),
+    daily_vol_pct DOUBLE NOT NULL CHECK (daily_vol_pct > 0),
+    spread_bps    DOUBLE NOT NULL CHECK (spread_bps > 0),
+    source        VARCHAR NOT NULL
+);
+CREATE TABLE sim_assumptions (
+    exchange_mic         VARCHAR PRIMARY KEY,
+    close_auction_share  DOUBLE NOT NULL,
+    lunch_gap_minutes    DOUBLE NOT NULL,
+    profile_open_weight  DOUBLE NOT NULL,
+    profile_close_weight DOUBLE NOT NULL,
+    note                 VARCHAR NOT NULL
+);
+CREATE TABLE market_bars (
+    ticker     VARCHAR NOT NULL,
+    trade_date DATE NOT NULL,
+    ts_local   TIMESTAMP NOT NULL,   -- minute start (CONTINUOUS) or uncross time (CLOSE_AUCTION), exchange local time
+    phase      VARCHAR NOT NULL,
+    open DOUBLE, high DOUBLE, low DOUBLE, close DOUBLE, vwap DOUBLE,
+    volume     BIGINT NOT NULL,
+    seed       BIGINT NOT NULL,
+    synthetic  BOOLEAN NOT NULL,
+    PRIMARY KEY (ticker, ts_local)
+);

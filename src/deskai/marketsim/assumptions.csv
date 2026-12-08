@@ -1,0 +1,5 @@
+exchange_mic,close_auction_share,lunch_gap_minutes,profile_open_weight,profile_close_weight,note
+XTKS,0.10,15,2.5,2.0,ASSUMPTION: share of daily volume in the closing auction and U-shape weights; not measured
+XHKG,0.08,15,2.5,2.0,ASSUMPTION: share of daily volume in the closing auction and U-shape weights; not measured
+XKRX,0.07,0,2.5,2.0,ASSUMPTION: share of daily volume in the closing auction and U-shape weights; not measured
+XTAI,0.10,0,2.5,2.0,ASSUMPTION: share of daily volume in the closing auction and U-shape weights; not measured

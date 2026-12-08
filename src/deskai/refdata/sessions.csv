@@ -1,0 +1,13 @@
+exchange_mic,timezone,seq,phase,start_local,end_local,source,status
+XTKS,Asia/Tokyo,1,CONTINUOUS,09:00,11:30,"JPX Trading Hours page https://www.jpx.co.jp/english/equities/trading/domestic/01.html (updated 2024-11-04): morning 9:00-11:30, afternoon 12:30-15:30",verified
+XTKS,Asia/Tokyo,2,LUNCH,11:30,12:30,"JPX Trading Hours page https://www.jpx.co.jp/english/equities/trading/domestic/01.html (updated 2024-11-04): morning 9:00-11:30, afternoon 12:30-15:30",verified
+XTKS,Asia/Tokyo,3,CONTINUOUS,12:30,15:25,"UNVERIFIED: TSE closing auction (orders from 15:25, single-price match at 15:30) is common published detail; the JPX hours page gives only 'afternoon session 12:30-15:30'",unverified
+XTKS,Asia/Tokyo,4,CLOSE_AUCTION,15:25,15:30,"UNVERIFIED: TSE closing auction (orders from 15:25, single-price match at 15:30) is common published detail; the JPX hours page gives only 'afternoon session 12:30-15:30'",unverified
+XHKG,Asia/Hong_Kong,1,CONTINUOUS,09:30,12:00,"HKEX Trading Hours page, Securities Market (updated 2017-09-16): morning 9:30-12:00, afternoon 13:00-16:00, Closing Auction Session 16:00 to a random close 16:08-16:10",verified
+XHKG,Asia/Hong_Kong,2,LUNCH,12:00,13:00,INTERPRETATION: HKEX lists 12:00-13:00 as 'Extended Morning Session' without saying orders match then; modelled as a lunch break with no matching,interpretation
+XHKG,Asia/Hong_Kong,3,CONTINUOUS,13:00,16:00,"HKEX Trading Hours page, Securities Market (updated 2017-09-16): morning 9:30-12:00, afternoon 13:00-16:00, Closing Auction Session 16:00 to a random close 16:08-16:10",verified
+XHKG,Asia/Hong_Kong,4,CLOSE_AUCTION,16:00,16:10,HKEX Trading Hours page (CAS 16:00 to random close 16:08-16:10) and Trading Mechanism page (CAS limits +/-5% of its reference price); simulator uncrosses at 16:10,verified
+XKRX,Asia/Seoul,1,CONTINUOUS,09:00,15:20,"UNVERIFIED: commonly published value; official exchange page could not be fetched on 2026-12-07 (KRX regular session 9:00-15:30, no lunch break)",unverified
+XKRX,Asia/Seoul,2,CLOSE_AUCTION,15:20,15:30,UNVERIFIED: commonly published value; official exchange page could not be fetched on 2026-12-07 (KRX closing call auction 15:20-15:30),unverified
+XTAI,Asia/Taipei,1,CONTINUOUS,09:00,13:25,"UNVERIFIED: commonly published value; official exchange page could not be fetched on 2026-12-07 (TWSE 9:00-13:30, no lunch break)",unverified
+XTAI,Asia/Taipei,2,CLOSE_AUCTION,13:25,13:30,UNVERIFIED: commonly published value; official exchange page could not be fetched on 2026-12-07 (TWSE closing call auction 13:25-13:30),unverified

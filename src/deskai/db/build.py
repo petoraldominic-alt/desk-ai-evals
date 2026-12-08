@@ -27,9 +27,13 @@ def build(db_path=DEFAULT_DB, band_pct=DEFAULT_BAND_PCT):
                 os.remove(p)
     con = duckdb.connect(db_path)
     con.execute(open(SCHEMA).read())
-    for table in ("securities", "tick_ladders", "price_limits", "ref_prices"):
+    for table in ("securities", "tick_ladders", "price_limits", "ref_prices", "sessions"):
         path = os.path.join(REFDATA, f"{table}.csv")
         con.execute(f"INSERT INTO {table} SELECT * FROM read_csv(?, header=true, all_varchar=true)", [path])
+    sim = os.path.join(PACKAGE_DIR, "marketsim")
+    for table, fname in (("sim_params", "params.csv"), ("sim_assumptions", "assumptions.csv")):
+        con.execute(f"INSERT INTO {table} SELECT * FROM read_csv(?, header=true, all_varchar=true)",
+                    [os.path.join(sim, fname)])
     con.execute("INSERT INTO desk_config VALUES (?, ?, ?)",
                 ["fat_finger_band_pct", str(float(band_pct)),
                  "Desk policy: max % a limit price may be from the reference price where the exchange sets no daily limit (HK, AU, US)"])
