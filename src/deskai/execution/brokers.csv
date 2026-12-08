@@ -1,0 +1,6 @@
+broker,impact_y,spread_paid,noise_bps,note
+Broker A,0.55,0.8,2.0,FICTIONAL broker; SYNTHETIC parameters chosen so rankings have something to find
+Broker B,0.75,1.0,3.0,FICTIONAL broker; SYNTHETIC parameters chosen so rankings have something to find
+Broker C,0.90,1.0,4.0,FICTIONAL broker; SYNTHETIC parameters chosen so rankings have something to find
+Broker D,1.20,1.1,5.0,FICTIONAL broker; SYNTHETIC parameters chosen so rankings have something to find
+Broker E,0.85,0.9,12.0,FICTIONAL broker; SYNTHETIC parameters chosen so rankings have something to find

@@ -34,6 +34,8 @@ def build(db_path=DEFAULT_DB, band_pct=DEFAULT_BAND_PCT):
     for table, fname in (("sim_params", "params.csv"), ("sim_assumptions", "assumptions.csv")):
         con.execute(f"INSERT INTO {table} SELECT * FROM read_csv(?, header=true, all_varchar=true)",
                     [os.path.join(sim, fname)])
+    con.execute("INSERT INTO brokers SELECT * FROM read_csv(?, header=true, all_varchar=true)",
+                [os.path.join(PACKAGE_DIR, "execution", "brokers.csv")])
     con.execute("INSERT INTO desk_config VALUES (?, ?, ?)",
                 ["fat_finger_band_pct", str(float(band_pct)),
                  "Desk policy: max % a limit price may be from the reference price where the exchange sets no daily limit (HK, AU, US)"])

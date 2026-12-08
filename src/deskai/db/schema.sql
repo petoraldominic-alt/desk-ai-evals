@@ -91,3 +91,39 @@ CREATE TABLE market_bars (
     synthetic  BOOLEAN NOT NULL,
     PRIMARY KEY (ticker, ts_local)
 );
+
+-- Phase 2: FICTIONAL brokers (synthetic parameters), simulated parent orders and fills.
+CREATE TABLE brokers (
+    broker      VARCHAR PRIMARY KEY,
+    impact_y    DOUBLE NOT NULL,
+    spread_paid DOUBLE NOT NULL,
+    noise_bps   DOUBLE NOT NULL,
+    note        VARCHAR NOT NULL
+);
+CREATE TABLE orders (
+    order_id              VARCHAR PRIMARY KEY,
+    trade_date            DATE NOT NULL,
+    ticker                VARCHAR NOT NULL,
+    side                  VARCHAR NOT NULL,
+    quantity              BIGINT NOT NULL,
+    algo                  VARCHAR NOT NULL,
+    broker                VARCHAR NOT NULL,
+    max_participation_pct DOUBLE,
+    limit_price           DOUBLE,
+    start_local           TIMESTAMP NOT NULL,
+    end_local             TIMESTAMP NOT NULL,
+    arrival_price         DOUBLE NOT NULL,
+    filled_quantity       BIGINT NOT NULL,
+    seed                  BIGINT NOT NULL
+);
+CREATE TABLE fills (
+    order_id   VARCHAR NOT NULL,
+    ts_local   TIMESTAMP NOT NULL,
+    phase      VARCHAR NOT NULL,
+    quantity   BIGINT NOT NULL CHECK (quantity > 0),
+    price      DOUBLE NOT NULL,
+    bar_vwap   DOUBLE NOT NULL,
+    impact_bps DOUBLE NOT NULL,
+    spread_bps DOUBLE NOT NULL,
+    noise_bps  DOUBLE NOT NULL
+);
