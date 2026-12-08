@@ -1,0 +1,26 @@
+# TCA commentary eval: the model writes claims about computed TCA tables; a
+# deterministic grader checks every claim against the computed truth.
+#   promptfoo eval -r file://providers/oracle.py -t datasets/tuning.yaml   # self-check, no API calls
+#   promptfoo eval --repeat 3 --no-cache                                   # PAID: 20 cases x 2 models x 3 = 120 calls
+description: "TCA commentary: claims vs. computed truth (SYNTHETIC data)"
+
+prompts:
+  - file://../../src/deskai/tca/prompts/commentary.txt
+
+providers:
+  - id: anthropic:messages:claude-sonnet-5-5
+    label: "sonnet"
+    config: &cfg
+      max_tokens: 2000
+      output_format: file://../../src/deskai/tca/schemas/claims.json
+  - id: anthropic:messages:claude-haiku-5-5
+    label: "haiku"
+    config: *cfg
+
+defaultTest:
+  assert:
+    - type: is-json
+    - type: python
+      value: file://graders/claims_match.py
+
+tests: file://datasets/tuning.yaml
