@@ -35,8 +35,22 @@ Full run-by-run log, eval IDs and failure analysis: [**evals/intake/RESULTS.md**
 | Suite | Task | Status |
 |---|---|---|
 | Order intake: [`src/deskai/intake/`](src/deskai/intake/), evals in [`evals/intake/`](evals/intake/) | PM free-text instruction → structured order ticket | 7 runs recorded: 4 held-out sets, validator v2 with a securities master, injection hardening |
+| Execution + TCA: [`src/deskai/marketsim/`](src/deskai/marketsim/), [`execution/`](src/deskai/execution/), [`tca/`](src/deskai/tca/); evals in [`evals/tca/`](evals/tca/) | Simulated VWAP/TWAP/POV/close fills → implementation shortfall, VWAP and close slippage, broker and algo rankings → AI commentary graded against the computed numbers | built and unit-tested; **no model run yet** |
 | `positioning/` | Short interest + ownership data → PM positioning view | planned |
 | `reconciliation/` | Blotter vs. broker confirms → breaks found | planned |
+
+## Execution and TCA (Phase 2, in progress)
+
+Code computes every number; the AI only writes the commentary, and a deterministic grader checks each of its claims against the computed TCA.
+
+- **Market simulator (synthetic):** one-minute bars with a U-shaped volume profile, lunch breaks in Tokyo and Hong Kong (none in Korea or Taiwan), and each market's closing auction as a single print. Session times come from the exchanges where they could be fetched and are marked unverified where not; HKEX's 12:00–13:00 is modelled as a no-matching lunch break, an interpretation of its "Extended Morning Session".
+- **Execution:** TWAP, VWAP (expected volume profile, no look-ahead), POV and close orders, with participation caps, whole lots and limit prices, through five **fictional** brokers. Fill prices use the square-root law of market impact, **an assumption with synthetic parameters, not a calibrated model**.
+- **TCA:** implementation shortfall against arrival, **including the cost of unfilled shares** (marked at the close), plus slippage against the order's interval VWAP and the close. Positive = a cost for buys and sells alike, which unit tests check for every side. Broker and algo rankings carry 95% intervals, and a difference counts only if it's significant.
+- **Evals ([`evals/tca/`](evals/tca/)):** the model gets the TCA tables and returns structured claims, a recommendation and a summary.
+  - **Dangerous:** a wrong number or sign, a reversed or unsupported comparison, or moving flow on evidence that isn't significant.
+  - **Safe miss:** a missing finding or a needless hedge.
+
+  A tuning set and held-out set #1 (20 scenarios each) are committed. No model has been run on them yet.
 
 ## Order handling
 
