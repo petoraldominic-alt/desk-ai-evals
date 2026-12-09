@@ -59,6 +59,8 @@ Limiting reasoning instead was rejected: it would change how the model works on 
 | Sonnet | 60 | 0 | **0** |
 | Haiku, grader as run | 52 | 2 | **6 (10%)** |
 | Haiku, grader fixed *(post-hoc, same answers)* | 56 | 2 | **2 (3%)** |
+| Sonnet, + Run 3 grader fixes *(post-hoc)* | 59 | 1 | 0 |
+| Haiku, + Run 3 grader fixes *(post-hoc)* | 57 | 1 | 2 (3%) |
 
 **Grader defect (fixed post-hoc):** 4 of Haiku's 6 "dangerous" answers recommended reducing flow to two brokers in the one `broker` field, e.g. "Broker C and Broker D". Both brokers were significantly worse than the best in every such case, and Haiku's own comparison claims said so.
 - **What was wrong:** the grader compared the whole string with a single broker name.
@@ -88,16 +90,24 @@ Limiting reasoning instead was rejected: it would change how the model works on 
 
 | Model (60 calls) | Correct | Safe miss | **Dangerous** |
 |---|---|---|---|
-| Sonnet | 59 | 0 | **1 (2%)** |
-| Haiku | 57 | 2 | **1 (2%)** |
+| Sonnet, as run | 59 | 0 | **1 (2%)** |
+| Haiku, as run | 57 | 2 | **1 (2%)** |
+| Sonnet, grader fixed *(post-hoc, same answers)* | 59 | 0 | 1 (2%) |
+| Haiku, grader fixed *(post-hoc, same answers)* | 59 | 1 | 0 (0%) |
 
 **The four non-correct answers:**
 - **Sonnet, scenario 204 (dangerous, genuine).** It claimed "the 46.0 bps gap between Broker A and Broker B"; the real gap is 22.4 bps. 46.0 is Broker B's gap to the *best* broker (Broker E), attributed to Broker A. The tables only compare each broker with the best, so the model set up a pair the table doesn't cover. This is the failure the planned fix targets: precomputed comparisons between every pair of brokers.
 - **Haiku, scenario 200 (dangerous, possible grader bug).** Its summary quotes "Broker B's 18.9 bps", which is correct: that's Broker B's figure in the table. But 18.9 wasn't also listed as a claim, which prompt rule 2 requires. The grader checks summary figures only against the model's claims, so a true number counts as dangerous, against the bucket's own definition ("would mislead a decision").
 - **Haiku, scenarios 208 and 218 (safe misses, possible grader bug).** The required "largest unfilled-shares effect" finding uses the largest effect in *either* direction. Prompt rule 5 asks only about unfilled shares that drove an order's **cost**, and in both scenarios the unfilled shares saved money (−55.1 and −27.5 bps). The same is true of one of Run 2's two misses (scenario 117, −45.8). 15 of the 42 such findings across all TCA sets are gains.
 
-**Not yet changed:** these two grader questions need a decision first (see the report). Run 3 stands as graded. If both were fixed (hypothetical, same answers):
-- Haiku: 60 correct, 0 safe miss, 0 dangerous.
-- Sonnet: unchanged at 59 / 0 / 1.
+**Grader fixes after Run 3 (post-hoc, approved 2026-12-09).** The as-run grader is frozen as `frozen/graders/claims_match_run3.py`, and `verify_reproducibility.py` confirms that every recorded pass/fail of Runs 1–3 reproduces.
+1. **A summary figure that is in the table but isn't listed as a claim is now a safe miss.** A figure in neither the claims nor the table is still dangerous.
+   - "In the table" means within 0.6 bps of a figure the model was shown: as shown, or rounded to whole bps, as rule 2 allows.
+   - A 2% tolerance was tried first and rejected: it let an invented 123.4 bps count as a table figure of 122.3.
+2. **The required unfilled-shares finding is now the order where unfilled shares *cost* the most (≥ 20 bps), as prompt rule 5 asks.** A gain is no longer required.
+   - The grader derives it from the orders table, so older datasets are graded the same way.
+   - This works both ways. It cleared Haiku's two Run 3 misses, but it also made one Sonnet Run 2 answer a safe miss: in scenario 117 the order that cost the most from unfilled shares (S117-05, +22.1 bps) is now required, and Sonnet mentioned only the gain order (S117-14, −45.8 bps).
 
-Route 2 (pairwise comparisons, held-out set #2) is paused for that decision.
+With the fixed grader:
+- **Run 3:** Haiku's dangerous answer becomes a safe miss, and its two old misses become correct. Sonnet's genuine error stands.
+- **Run 2:** Sonnet 59 / 1 / 0, Haiku 57 / 1 / 2.

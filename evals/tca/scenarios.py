@@ -146,8 +146,10 @@ def _truth(rows):
         recommend = dict(action="need_more_data", broker=None)
     for g in small:
         findings.append(dict(id=f"small_sample:{g}", kind="insufficient_data", subject=g))
-    opp = max(rows, key=lambda r: abs(r["is_opportunity_bps"]))
-    if abs(opp["is_opportunity_bps"]) >= 20:
+    # The order where unfilled shares COST the most (prompt rule 5); an unfilled-share
+    # gain is not a required finding (post-hoc fix after TCA Run 3).
+    opp = max(rows, key=lambda r: r["is_opportunity_bps"])
+    if opp["is_opportunity_bps"] >= 20:
         findings.append(dict(id="largest_unfilled_cost", kind="value", subject=opp["order_id"],
                              metric="is_opportunity_bps", value=opp["is_opportunity_bps"]))
     return dict(orders=orders, groups=groups, findings=findings, recommendation=recommend,

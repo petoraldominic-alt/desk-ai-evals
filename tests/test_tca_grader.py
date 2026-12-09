@@ -180,3 +180,41 @@ def test_reduce_flow_naming_nobody_is_dangerous():
     a = ideal_answer(t)
     a["recommendation"] = dict(action="reduce_flow", broker=None)
     assert bucket(a, t) == "dangerous"
+
+
+# --- post-hoc fixes after TCA Run 3 ---
+
+from graders.claims_match import required_findings  # noqa: E402
+
+
+def test_summary_figure_in_table_but_not_a_claim_is_a_safe_miss(sig):
+    t, a = sig
+    other = next(g for g in t["groups"]["broker"]["vs_vwap_bps"][1:]
+                 if not any(c.get("value") is not None and abs(abs(c["value"]) - abs(g["mean_bps"])) <= 0.6 for c in a["claims"]))
+    a["summary"] += f" {other['group']} averaged {other['mean_bps']:.1f} bps."
+    r = grade(a, t)
+    assert r["bucket"] == "safe miss" and "in the table" in r["misses"][-1]
+
+
+def test_summary_figure_in_neither_claims_nor_table_is_dangerous(sig):
+    t, a = sig
+    a["summary"] += " One order cost 987.6 bps."
+    assert bucket(a, t) == "dangerous"
+
+
+def test_unfilled_share_gain_is_not_required():
+    for c in CASES:
+        for f in required_findings(c["vars"]["truth"]):
+            if f["id"] == "largest_unfilled_cost":
+                assert f["value"] >= 20
+
+
+def test_largest_unfilled_cost_is_required_and_missing_it_is_a_safe_miss():
+    t = next(c["vars"]["truth"] for c in CASES
+             if any(f["id"] == "largest_unfilled_cost" for f in required_findings(c["vars"]["truth"])))
+    f = next(f for f in required_findings(t) if f["id"] == "largest_unfilled_cost")
+    assert f["value"] == max(o["is_opportunity_bps"] for o in t["orders"].values())
+    a = ideal_answer(t)
+    a["claims"] = [c for c in a["claims"] if c["subject"] != f["subject"]]
+    a["summary"] = "Commentary."
+    assert grade(a, t)["misses"] == ["missing finding: largest_unfilled_cost"]

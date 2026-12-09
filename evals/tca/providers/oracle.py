@@ -1,6 +1,11 @@
 """Oracle provider: answers each case with the ideal commentary built from its own
 computed truth. Used to self-check the grader; it must score 100%."""
 import json
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from graders.claims_match import required_findings  # noqa: E402
 
 
 def ideal_answer(truth):
@@ -10,7 +15,7 @@ def ideal_answer(truth):
     claims = [dict(kind="value", subject=best["group"], metric=metric, value=round(best["mean_bps"], 1),
                    other=None, significant=None)]
     sentences = [f"{best['group']} was the best broker at {best['mean_bps']:.1f} bps vs. VWAP (positive = cost)."]
-    for f in truth["findings"]:
+    for f in required_findings(truth):
         if f["kind"] == "comparison":
             worst = next(g for g in brokers if g["group"] == f["other"])
             diff = worst["mean_bps"] - best["mean_bps"]

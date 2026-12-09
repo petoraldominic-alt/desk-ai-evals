@@ -35,7 +35,7 @@ Full run-by-run log, eval IDs and failure analysis: [**evals/intake/RESULTS.md**
 | Suite | Task | Status |
 |---|---|---|
 | Order intake: [`src/deskai/intake/`](src/deskai/intake/), evals in [`evals/intake/`](evals/intake/) | PM free-text instruction → structured order ticket | 7 runs recorded: 4 held-out sets, validator v2 with a securities master, injection hardening |
-| Execution + TCA: [`src/deskai/marketsim/`](src/deskai/marketsim/), [`execution/`](src/deskai/execution/), [`tca/`](src/deskai/tca/); evals in [`evals/tca/`](evals/tca/) | Simulated VWAP/TWAP/POV/close fills → implementation shortfall, VWAP and close slippage, broker and algo rankings → AI commentary graded against the computed numbers | built and unit-tested; **no model run yet** |
+| Execution + TCA: [`src/deskai/marketsim/`](src/deskai/marketsim/), [`execution/`](src/deskai/execution/), [`tca/`](src/deskai/tca/); evals in [`evals/tca/`](evals/tca/) | Simulated VWAP/TWAP/POV/close fills → implementation shortfall, VWAP and close slippage, broker and algo rankings → AI commentary graded against the computed numbers | 3 runs recorded; held-out #1: **1/60 dangerous** for each model (as run) |
 | `positioning/` | Short interest + ownership data → PM positioning view | planned |
 | `reconciliation/` | Blotter vs. broker confirms → breaks found | planned |
 
@@ -50,7 +50,14 @@ Code computes every number; the AI only writes the commentary, and a determinist
   - **Dangerous:** a wrong number or sign, a reversed or unsupported comparison, or moving flow on evidence that isn't significant.
   - **Safe miss:** a missing finding or a needless hedge.
 
-  A tuning set and held-out set #1 (20 scenarios each) are committed. No model has been run on them yet.
+  - **Results so far:**
+
+    | Held-out #1, 3 runs per case (TCA Run 3) | Sonnet **dangerous** | Haiku **dangerous** | Sonnet correct | Haiku correct |
+    |---|---|---|---|---|
+    | As run | **1/60** (2%) | **1/60** (2%) | 98% | 95% |
+    | Grader fixed *(post-hoc, same answers)* | 1/60 (2%) | 0/60 | 98% | 98% |
+
+    Sonnet's error is real: it quoted a broker's gap to the best broker as its gap to a different broker. Haiku's was a correct table figure missing from its claims list, which the fixed grader counts as a safe miss. Full log: [**evals/tca/RESULTS.md**](evals/tca/RESULTS.md)
 
 ## Order handling
 
