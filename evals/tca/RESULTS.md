@@ -111,3 +111,43 @@ Limiting reasoning instead was rejected: it would change how the model works on 
 With the fixed grader:
 - **Run 3:** Haiku's dangerous answer becomes a safe miss, and its two old misses become correct. Sonnet's genuine error stands.
 - **Run 2:** Sonnet 59 / 1 / 0, Haiku 57 / 1 / 2.
+
+## Route 2: pairwise comparisons in the tables (2026-12-09)
+
+**What changed** (commit `cdbae9b`; held-out set #2 committed before it in `057ab4d`):
+- **The TCA engine now computes every pair of groups** (brokers and algos, all three metrics): the gap in bps (worse minus better), its 95% interval, and whether it's significant. The model never has to compute a gap between two groups.
+- **The recommendation is a list of brokers** (`brokers`), with schema, grader and oracle updated to match.
+- **Prompt wording changed only where the new table needs it:**
+  - rule 4 points at `comparisons`;
+  - rule 6 asks for the `brokers` list and says "no broker is significantly worse than the best";
+  - rule 7's comparison value is the pair's `diff_bps`.
+- **The policy is unchanged:** reduce flow only on a broker significantly worse than the best broker.
+- **Same scenarios:** `tuning_v2.yaml` and `holdout2_v2.yaml` use the same seeds as `tuning.yaml` and `holdout2.yaml`, and tests check that the orders, rankings and findings are identical. The tables are about 1.43× larger (median 10,867 input tokens per call).
+- **Frozen files:** the Runs 1–3 prompt, schema, engine, grader, oracle and configs are frozen in `frozen/`, and all 360 recorded prompts and grades reproduce.
+
+## TCA Run 4: tuning set, v2 tables, 2026-12-09: stop rule tripped
+
+**Run:** frozen config `frozen/configs/run4.yaml`, 120 calls under `caffeinate`, eval `eval-1V3-2026-12-09T18:58:53`, `results/tca_run4_tuning_v2.json`.
+
+**Health:** all 120 calls finished normally (finish reason `stop`), with no errors. The largest outputs were 4,358 tokens (Haiku) and 1,841 (Sonnet).
+
+| Model (60 calls) | Correct | Safe miss | **Dangerous** |
+|---|---|---|---|
+| Sonnet | 56 | 1 | **3 (5%)** |
+| Haiku | 52 | 1 | **7 (12%)** |
+
+Haiku's 12% is above the 10% stop threshold, so Run 5 (held-out #2) has **not** been run.
+
+**9 of the 10 dangerous answers share one cause: a policy gap the new table exposed, not a calculation error.** It happens in scenarios 100 and 118, where the cheapest broker has only 3 orders (too few to rank).
+- **What the truth says:** nothing can be significantly worse than an unrankable broker, so `significantly_worse_brokers` is empty and the expected recommendation is `need_more_data`.
+- **What the new table shows:** brokers that *are* significantly worse than the best *rankable* broker. In scenario 100 that's B, C and E against A; in 118 it's D against A and B.
+- **What the models did:** Sonnet (3/3) and Haiku (3/3) reduced flow on B, C and E in scenario 100, and Haiku reduced flow on D in 118 (3/3, one also with a reversed `is_bps` comparison).
+- **Why it's ambiguous:** under the rule as written ("significantly worse than the best") these are dangerous. A desk reading "best" as "best broker we can actually rank" would call them right. With the v1 tables the models couldn't see these pairs, so the question never came up.
+
+**The other dangerous answers are genuine Haiku errors:**
+- **Scenario 117:** three comparisons marked significant that the table marks not significant. Each involves a broker with 3 orders.
+- **Scenario 118:** one answer also reversed an `is_bps` comparison.
+
+**If "best" meant "best broker with enough data"** (hypothetical, same answers, not adopted): Sonnet 56 / 4 / 0, Haiku 57 / 1 / 2. Under that rule, 2 tuning and 2 held-out-#2 scenarios would have different expected recommendations.
+
+**Open decision before Run 5:** which definition of "best" the desk policy uses.
