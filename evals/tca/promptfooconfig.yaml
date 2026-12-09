@@ -1,7 +1,7 @@
 # TCA commentary eval: the model writes claims about computed TCA tables; a
 # deterministic grader checks every claim against the computed truth.
 #   promptfoo eval -r file://providers/oracle.py -t datasets/tuning.yaml   # self-check, no API calls
-#   promptfoo eval --repeat 3 --no-cache                                   # PAID: 20 cases x 2 models x 3 = 120 calls
+#   REQUEST_TIMEOUT_MS=600000 promptfoo eval --repeat 3 --no-cache -j 2    # PAID: 20 cases x 2 models x 3 = 120 calls, ~8,100 input tokens each
 description: "TCA commentary: claims vs. computed truth (SYNTHETIC data)"
 
 prompts:
@@ -11,7 +11,7 @@ providers:
   - id: anthropic:messages:claude-sonnet-5-5
     label: "sonnet"
     config: &cfg
-      max_tokens: 2000
+      max_tokens: 8000   # Run 1 used 2000: Haiku's reasoning (up to 2,000 tokens) left no room for the answer
       output_format: file://../../src/deskai/tca/schemas/claims.json
   - id: anthropic:messages:claude-haiku-5-5
     label: "haiku"
