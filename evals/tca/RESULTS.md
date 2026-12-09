@@ -20,7 +20,10 @@ The model gets computed TCA tables (SYNTHETIC data, fictional brokers) and retur
   - Haiku spends 782–2,000 tokens on internal reasoning before it writes (median 1,481), which leaves too little of the 2,000-token budget for the JSON.
   - 23 answers stop mid-JSON and 11 are empty.
 - **Sonnet finished every answer**, but its largest completion used 1,696 of the 2,000 tokens.
-- **15 calls got no answer at all,** from network timeouts and connection drops. That's infrastructure, not the model.
+- **15 calls got no answer at all because the Mac went to sleep mid-run.** 11 timed out and 4 lost their connection.
+  - Those calls hung for 45 minutes to 4.5 hours before failing, against a median of 9 seconds for answered calls.
+  - One call that did answer took 2.6 hours.
+  - The errors are logged at 07:24 and 16:27 UTC for a run started at 04:21.
 
 **Also wrong in my plan:** the prompts are 7,205–8,829 input tokens per call (median 8,098), not the 3,000–3,700 I estimated. The tables are dense JSON, at roughly 1.5 characters per token.
 
@@ -33,4 +36,7 @@ These are small, partial samples and aren't quoted as results.
 **Fix for TCA Run 2** (a harness change, not a prompt change):
 - raise `max_tokens` to 8000;
 - lower the number of concurrent calls;
-- lengthen the request timeout.
+- lengthen the request timeout;
+- run under `caffeinate -i` so the Mac can't sleep mid-run.
+
+Limiting reasoning instead was rejected: it would change how the model works on the task, which is part of what's being measured. A larger budget only removes the cut-off.
