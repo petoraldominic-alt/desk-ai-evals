@@ -1,5 +1,5 @@
 # FROZEN config of TCA Run 1. Run from evals/tca:
-#   promptfoo eval -c frozen/configs/run1.yaml -r file://providers/oracle.py   # offline self-check
+#   promptfoo eval -c frozen/configs/run1.yaml -r file://../providers/oracle_run1-3.py   # offline self-check
 description: "TCA Run 1 (frozen)"
 prompts:
   - file://../prompts/commentary_run1-3.txt
