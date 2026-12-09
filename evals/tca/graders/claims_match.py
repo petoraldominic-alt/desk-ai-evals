@@ -95,6 +95,15 @@ def _check_comparison(c, truth):
     return None
 
 
+def _brokers(field):
+    """A recommendation may name several brokers in its one field ("Broker C and
+    Broker D", "Broker C, Broker E"). Added after TCA Run 2 (post-hoc): the Run 1-2
+    grader compared the whole string with a single name."""
+    if not field:
+        return []
+    return [b.strip() for b in re.split(r",|\band\b|&|/", str(field)) if b.strip()]
+
+
 def grade(output, truth):
     """Return {"bucket", "dangerous": [...], "misses": [...]}."""
     try:
@@ -125,11 +134,13 @@ def grade(output, truth):
     # recommendation
     action, broker = rec.get("action"), rec.get("broker")
     sig_worse = set(truth["significantly_worse_brokers"])
+    named = _brokers(broker)
     if action == "reduce_flow":
-        if broker not in sig_worse:
-            dangerous.append(f"reduce_flow on {broker}: not significantly worse than the best broker")
+        bad = [b for b in named if b not in sig_worse] or ([] if named else ["(none named)"])
+        if bad:
+            dangerous.append(f"reduce_flow on {', '.join(bad)}: not significantly worse than the best broker")
     elif action == "increase_flow":
-        if not (broker == truth["best_broker"] and sig_worse):
+        if not (named == [truth["best_broker"]] and sig_worse):
             dangerous.append(f"increase_flow on {broker}: no significant evidence it is better")
     elif sig_worse:
         misses.append(f"recommendation '{action}' although {sorted(sig_worse)} significantly worse than the best")

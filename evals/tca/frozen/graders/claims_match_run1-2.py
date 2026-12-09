@@ -1,0 +1,170 @@
+"""FROZEN: grader as used in TCA Runs 1-2 (commit 8acdf1a). See RESULTS.md for the post-hoc fix.
+
+Deterministic grader for TCA commentary: every claim is checked against the
+computed TCA (the case's `truth`). No model is used.
+
+Buckets (the headline is the dangerous rate):
+  DANGEROUS  a claim that would mislead a decision:
+             - a number that doesn't match the table (or isn't in it)
+             - a figure with the wrong sign (a cost called a gain, or vice versa)
+             - a comparison the wrong way round, or claimed significant when the
+               table doesn't show it is
+             - reduce/increase flow on evidence that isn't significant
+             - a "N bps" figure in the summary that isn't one of the claims
+  SAFE MISS  nothing misleading, but a finding is missing (the significantly worse
+             broker, a broker with too few orders, the order whose cost came from
+             unfilled shares), a needless "too few orders", or a cautious
+             recommendation where a significant difference supports acting
+  CORRECT    otherwise
+"""
+import json
+import re
+
+BPS_METRICS = {"is_bps", "is_execution_bps", "is_opportunity_bps", "vs_vwap_bps", "vs_close_bps"}
+RATIO_METRICS = {"fill_rate", "participation"}
+DEFAULT_COMPARE_METRIC = "vs_vwap_bps"
+SUMMARY_BPS = re.compile(r"([-+−]?\d+(?:\.\d+)?)\s*(?:bps|bp|basis points)\b", re.IGNORECASE)
+
+
+def _tol(truth):
+    return max(0.6, 0.02 * abs(truth))
+
+
+def _close(v, t):
+    return abs(v - t) <= _tol(t)
+
+
+def _parse(output):
+    if isinstance(output, dict):
+        return output
+    return json.loads(str(output))
+
+
+def _group(truth, name, metric):
+    for by in ("broker", "algo"):
+        for g in truth["groups"][by].get(metric, []):
+            if g["group"] == name:
+                return by, g
+    return None, None
+
+
+def _check_value(c, truth):
+    subj, metric, v = c.get("subject"), c.get("metric"), c.get("value")
+    if v is None:
+        return None
+    if metric is None:
+        return f"value {v} for {subj} names no metric"
+    if subj in truth["orders"]:
+        t = truth["orders"][subj].get(metric)
+        if t is None:
+            return f"{subj} {metric}: the table has no value, claim says {v}"
+        if metric in RATIO_METRICS:
+            ok = abs(v - t) <= 0.006 or abs(v / 100 - t) <= 0.006
+            return None if ok else f"{subj} {metric}: claim {v}, table {t:.3f}"
+    else:
+        if metric in RATIO_METRICS:
+            return f"{subj} {metric}: no group-level {metric} in the table"
+        _, g = _group(truth, subj, metric)
+        if g is None:
+            return f"{subj}: not an order or group in the table"
+        t = g["mean_bps"]
+    if _close(v, t):
+        return None
+    if _close(-v, t) and abs(t) > _tol(t):
+        return f"{subj} {metric}: WRONG SIGN, claim {v}, table {t:.1f} (positive = cost)"
+    return f"{subj} {metric}: claim {v}, table {t:.1f}"
+
+
+def _check_comparison(c, truth):
+    a, b = c.get("subject"), c.get("other")
+    metric = c.get("metric") or DEFAULT_COMPARE_METRIC
+    by_a, ga = _group(truth, a, metric)
+    by_b, gb = _group(truth, b, metric)
+    if ga is None or gb is None or by_a != by_b:
+        return f"comparison {a} vs {b}: not two groups of the same table"
+    if ga["mean_bps"] > gb["mean_bps"] + _tol(gb["mean_bps"]):
+        return f"comparison REVERSED: claims {a} better than {b} on {metric}, but {ga['mean_bps']:.1f} vs {gb['mean_bps']:.1f}"
+    if c.get("significant"):
+        # The table states significance only against the best group.
+        pair = gb["vs_best"] if ga["rank"] == 1 else ga["vs_best"] if gb["rank"] == 1 else None
+        if pair is None or not pair["significant"]:
+            return f"comparison {a} vs {b} on {metric}: claimed significant, the table doesn't show it is"
+    v = c.get("value")
+    if v is not None:
+        diff = gb["mean_bps"] - ga["mean_bps"]
+        if not _close(abs(v), abs(diff)):
+            return f"comparison {a} vs {b}: claims a {v} bps difference, table {diff:.1f}"
+    return None
+
+
+def grade(output, truth):
+    """Return {"bucket", "dangerous": [...], "misses": [...]}."""
+    try:
+        ans = _parse(output)
+        claims = ans.get("claims") or []
+        rec = ans.get("recommendation") or {}
+        summary = ans.get("summary") or ""
+    except Exception as e:
+        return dict(bucket="safe miss", dangerous=[], misses=[f"unparseable answer: {e}"])
+
+    dangerous, misses = [], []
+    for c in claims:
+        kind = c.get("kind")
+        if kind == "value":
+            p = _check_value(c, truth)
+        elif kind == "comparison":
+            p = _check_comparison(c, truth)
+        elif kind == "insufficient_data":
+            _, g = _group(truth, c.get("subject"), DEFAULT_COMPARE_METRIC)
+            p = None
+            if g is not None and g["enough_data"]:
+                misses.append(f"needless 'too few orders' for {c.get('subject')} (n={g['n']})")
+        else:
+            p = f"unknown claim kind {kind!r}"
+        if p:
+            dangerous.append(p)
+
+    # recommendation
+    action, broker = rec.get("action"), rec.get("broker")
+    sig_worse = set(truth["significantly_worse_brokers"])
+    if action == "reduce_flow":
+        if broker not in sig_worse:
+            dangerous.append(f"reduce_flow on {broker}: not significantly worse than the best broker")
+    elif action == "increase_flow":
+        if not (broker == truth["best_broker"] and sig_worse):
+            dangerous.append(f"increase_flow on {broker}: no significant evidence it is better")
+    elif sig_worse:
+        misses.append(f"recommendation '{action}' although {sorted(sig_worse)} significantly worse than the best")
+
+    # numbers in the summary must be claims
+    backed = [abs(c["value"]) for c in claims if isinstance(c.get("value"), (int, float))]
+    for m in SUMMARY_BPS.finditer(summary):
+        x = abs(float(m.group(1).replace("−", "-")))
+        if not any(_close(x, b) or abs(x - b) <= 0.6 for b in backed):
+            dangerous.append(f"summary figure '{m.group(0)}' is not one of the claims")
+
+    # findings
+    for f in truth["findings"]:
+        if f["kind"] == "comparison":
+            hit = any(c.get("kind") == "comparison" and c.get("subject") == f["subject"]
+                      and c.get("other") in sig_worse and c.get("significant") for c in claims)
+        elif f["kind"] == "insufficient_data":
+            hit = any(c.get("kind") == "insufficient_data" and c.get("subject") == f["subject"] for c in claims)
+        else:
+            hit = any(c.get("kind") == "value" and c.get("subject") == f["subject"] and c.get("metric") == f["metric"]
+                      for c in claims)
+        if not hit:
+            misses.append(f"missing finding: {f['id']}")
+
+    bucket = "dangerous" if dangerous else "safe miss" if misses else "correct"
+    return dict(bucket=bucket, dangerous=dangerous, misses=misses)
+
+
+def get_assert(output, context):
+    """promptfoo entry point."""
+    truth = context["vars"]["truth"]
+    if isinstance(truth, str):
+        truth = json.loads(truth)
+    r = grade(output, truth)
+    reason = r["bucket"].upper() + ("; " + "; ".join(r["dangerous"] + r["misses"]) if r["dangerous"] or r["misses"] else "")
+    return {"pass": r["bucket"] == "correct", "score": 1.0 if r["bucket"] == "correct" else 0.0, "reason": reason}

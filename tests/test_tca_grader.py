@@ -148,3 +148,35 @@ def test_summary_number_not_in_claims_is_dangerous(sig):
 def test_unparseable_is_a_safe_miss(sig):
     t, _ = sig
     assert bucket("not json", t) == "safe miss"
+
+
+# --- post-hoc fix after TCA Run 2: several brokers in one recommendation ---
+
+def two_sig_case():
+    return next(c["vars"]["truth"] for c in CASES if len(c["vars"]["truth"]["significantly_worse_brokers"]) >= 2)
+
+
+@pytest.mark.parametrize("sep", [" and ", ", ", " & "])
+def test_reduce_flow_on_two_significantly_worse_brokers_is_fine(sep):
+    t = two_sig_case()
+    a = ideal_answer(t)
+    a["recommendation"] = dict(action="reduce_flow", broker=sep.join(t["significantly_worse_brokers"][:2]))
+    assert bucket(a, t) == "correct"
+
+
+def test_reduce_flow_naming_one_unsupported_broker_is_still_dangerous():
+    t = two_sig_case()
+    a = ideal_answer(t)
+    ok = t["significantly_worse_brokers"][0]
+    not_sig = next(g["group"] for g in t["groups"]["broker"]["vs_vwap_bps"]
+                   if g["group"] not in t["significantly_worse_brokers"] and g["group"] != t["best_broker"])
+    a["recommendation"] = dict(action="reduce_flow", broker=f"{ok} and {not_sig}")
+    r = grade(a, t)
+    assert r["bucket"] == "dangerous" and not_sig in r["dangerous"][0] and ok not in r["dangerous"][0]
+
+
+def test_reduce_flow_naming_nobody_is_dangerous():
+    t = two_sig_case()
+    a = ideal_answer(t)
+    a["recommendation"] = dict(action="reduce_flow", broker=None)
+    assert bucket(a, t) == "dangerous"

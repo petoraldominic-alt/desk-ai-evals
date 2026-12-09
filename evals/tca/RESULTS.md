@@ -40,3 +40,39 @@ These are small, partial samples and aren't quoted as results.
 - run under `caffeinate -i` so the Mac can't sleep mid-run.
 
 Limiting reasoning instead was rejected: it would change how the model works on the task, which is part of what's being measured. A larger budget only removes the cut-off.
+
+## TCA Run 2: clean baseline on the tuning set, 2026-12-09
+
+**Setup:**
+- **Same as Run 1:** the prompt, schema, data and models.
+- **Changed (setup only):**
+  - `max_tokens` raised from 2000 to 8000;
+  - 2 concurrent calls;
+  - a 600-second request timeout;
+  - the run wrapped in `caffeinate -i`.
+- **Run:** 120 calls, eval `eval-2Gm-2026-12-09T00:41:13`, `results/tca_run2_tuning.json`.
+
+**Health:** all 120 calls finished normally (finish reason `stop`), with no errors and latencies of 3–16 seconds. Haiku's output ran to 3,919 tokens (median 2,202, of which 1,549 reasoning), so the Run 1 limit would have cut off most of its answers.
+
+| Model (60 calls) | Correct | Safe miss | **Dangerous** |
+|---|---|---|---|
+| Sonnet | 60 | 0 | **0** |
+| Haiku, grader as run | 52 | 2 | **6 (10%)** |
+| Haiku, grader fixed *(post-hoc, same answers)* | 56 | 2 | **2 (3%)** |
+
+**Grader defect (fixed post-hoc):** 4 of Haiku's 6 "dangerous" answers recommended reducing flow to two brokers in the one `broker` field, e.g. "Broker C and Broker D". Both brokers were significantly worse than the best in every such case, and Haiku's own comparison claims said so.
+- **What was wrong:** the grader compared the whole string with a single broker name.
+- **The fix:** it now reads each name, and a recommendation is still dangerous if *any* broker it names isn't significantly worse (new unit tests check this).
+- **Reproducibility:** the as-run grader is frozen as `frozen/graders/claims_match_run1-2.py` and reproduces every recorded pass/fail.
+
+**Real failures (Haiku, 2 dangerous, 2 safe misses):**
+- **Wrong number (scenario 108):** "Broker A vs Broker B: 4.2 bps"; the table gives 20.8 and 23.5, a 2.7 bps gap. The tables only list differences against the best broker, so Haiku computed a figure the prompt forbids computing (rule 2), and got it wrong.
+- **Reversed comparison (scenario 115):** it named Broker B the better broker against Broker A, when A is the best (22.8 vs 26.4 bps). It did mark the difference as not significant, so it's a mild error, but the rule set before the run counts any reversed comparison as dangerous.
+- **2 safe misses (scenarios 111, 117):** it left out the order whose cost came mostly from unfilled shares.
+
+**Common thread:** both dangerous errors are comparisons the model set up itself, between pairs the table doesn't compare directly.
+
+**Caveats:**
+- This is the tuning set, so it shows how the prompt works, not a held-out measurement.
+- The grader fix was made after seeing these answers, hence "post-hoc".
+- Held-out set #1 (20 scenarios) is committed and still unseen.
