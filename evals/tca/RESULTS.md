@@ -76,3 +76,28 @@ Limiting reasoning instead was rejected: it would change how the model works on 
 - This is the tuning set, so it shows how the prompt works, not a held-out measurement.
 - The grader fix was made after seeing these answers, hence "post-hoc".
 - Held-out set #1 (20 scenarios) is committed and still unseen.
+
+## TCA Run 3: held-out set #1, current prompt and engine, 2026-12-09
+
+**Setup:**
+- **Same as Run 2:** the prompt, schema and engine, with the grader including the broker-list fix from Run 2.
+- **Data:** `datasets/holdout1.yaml`, 20 scenarios never seen by any model.
+- **Run:** 120 calls under `caffeinate`, eval `eval-dmG-2026-12-09T04:16:50`, `results/tca_run3_holdout1.json`.
+
+**Health:** all 120 calls finished normally (finish reason `stop`), with no errors. The largest outputs were 4,166 tokens (Haiku) and 1,568 (Sonnet).
+
+| Model (60 calls) | Correct | Safe miss | **Dangerous** |
+|---|---|---|---|
+| Sonnet | 59 | 0 | **1 (2%)** |
+| Haiku | 57 | 2 | **1 (2%)** |
+
+**The four non-correct answers:**
+- **Sonnet, scenario 204 (dangerous, genuine).** It claimed "the 46.0 bps gap between Broker A and Broker B"; the real gap is 22.4 bps. 46.0 is Broker B's gap to the *best* broker (Broker E), attributed to Broker A. The tables only compare each broker with the best, so the model set up a pair the table doesn't cover. This is the failure the planned fix targets: precomputed comparisons between every pair of brokers.
+- **Haiku, scenario 200 (dangerous, possible grader bug).** Its summary quotes "Broker B's 18.9 bps", which is correct: that's Broker B's figure in the table. But 18.9 wasn't also listed as a claim, which prompt rule 2 requires. The grader checks summary figures only against the model's claims, so a true number counts as dangerous, against the bucket's own definition ("would mislead a decision").
+- **Haiku, scenarios 208 and 218 (safe misses, possible grader bug).** The required "largest unfilled-shares effect" finding uses the largest effect in *either* direction. Prompt rule 5 asks only about unfilled shares that drove an order's **cost**, and in both scenarios the unfilled shares saved money (−55.1 and −27.5 bps). The same is true of one of Run 2's two misses (scenario 117, −45.8). 15 of the 42 such findings across all TCA sets are gains.
+
+**Not yet changed:** these two grader questions need a decision first (see the report). Run 3 stands as graded. If both were fixed (hypothetical, same answers):
+- Haiku: 60 correct, 0 safe miss, 0 dangerous.
+- Sonnet: unchanged at 59 / 0 / 1.
+
+Route 2 (pairwise comparisons, held-out set #2) is paused for that decision.
