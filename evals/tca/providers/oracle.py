@@ -32,7 +32,10 @@ def ideal_answer(truth):
             sentences.append(f"Order {f['subject']} lost {f['value']:.1f} bps to unfilled shares.")
     if not truth["significantly_worse_brokers"]:
         sentences.append("No broker difference is significant.")
-    return dict(claims=claims, recommendation=truth["recommendation"], summary=" ".join(sentences[:4]))
+    rec = truth["recommendation"]
+    brokers = rec["brokers"] if "brokers" in rec else ([rec["broker"]] if rec.get("broker") else [])
+    return dict(claims=claims, recommendation=dict(action=rec["action"], brokers=brokers),
+                summary=" ".join(sentences[:4]))
 
 
 def call_api(prompt, options, context):

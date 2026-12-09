@@ -218,3 +218,84 @@ def test_largest_unfilled_cost_is_required_and_missing_it_is_a_safe_miss():
     a["claims"] = [c for c in a["claims"] if c["subject"] != f["subject"]]
     a["summary"] = "Commentary."
     assert grade(a, t)["misses"] == ["missing finding: largest_unfilled_cost"]
+
+
+# --- v2 tables: pairwise comparisons and a list of brokers (Route 2, before Run 4) ---
+
+V2 = {os.path.basename(p): yaml.safe_load(open(p)) for p in sorted(glob.glob(os.path.join(HERE, "datasets", "*_v2.yaml")))}
+V2_CASES = [c for cs in V2.values() for c in cs]
+
+
+@pytest.mark.parametrize("v1,v2", [("tuning.yaml", "tuning_v2.yaml"), ("holdout2.yaml", "holdout2_v2.yaml")])
+def test_v2_sets_are_the_same_scenarios(v1, v2):
+    a = yaml.safe_load(open(os.path.join(HERE, "datasets", v1)))
+    for x, y in zip(a, V2[v2], strict=True):
+        tx, ty = x["vars"]["truth"], y["vars"]["truth"]
+        assert x["metadata"] == y["metadata"]
+        for k in ("orders", "groups", "best_broker", "significantly_worse_brokers"):
+            assert tx[k] == ty[k], k
+        if v1 == "holdout2.yaml":                       # built after grader fix 2: same findings
+            assert tx["findings"] == ty["findings"]
+        assert '"comparisons"' in y["vars"]["tca_input"] and '"comparisons"' not in x["vars"]["tca_input"]
+
+
+def test_v2_comparisons_agree_with_vs_best():
+    for c in V2_CASES:
+        t = c["vars"]["truth"]
+        for by, metrics in t["groups"].items():
+            for metric, gs in metrics.items():
+                best = gs[0]["group"]
+                pairs = {(p["better"], p["worse"]): p for p in t["comparisons"][by][metric]}
+                assert len(pairs) == len(gs) * (len(gs) - 1) // 2
+                for g in gs[1:]:
+                    p = pairs[(best, g["group"])]
+                    assert p["significant"] == g["vs_best"]["significant"]
+                    assert p["diff_bps"] == pytest.approx(g["vs_best"]["diff_bps"])
+
+
+def v2_case(pred):
+    return next(c["vars"]["truth"] for c in V2_CASES if pred(c["vars"]["truth"]))
+
+
+def test_v2_reduce_flow_list_of_significantly_worse_brokers_is_correct():
+    t = v2_case(lambda t: len(t["significantly_worse_brokers"]) >= 2)
+    a = ideal_answer(t)
+    assert a["recommendation"]["brokers"] == list(reversed(t["significantly_worse_brokers"]))
+    assert bucket(a, t) == "correct"
+
+
+def test_v2_reduce_flow_on_a_broker_worse_only_than_a_non_best_broker_is_dangerous():
+    def trap(t):
+        best = t["best_broker"]
+        return [p for p in t["comparisons"]["broker"]["vs_vwap_bps"]
+                if p["significant"] and p["better"] != best and p["worse"] not in t["significantly_worse_brokers"]]
+    t = v2_case(trap)
+    a = ideal_answer(t)
+    a["recommendation"] = dict(action="reduce_flow", brokers=[trap(t)[0]["worse"]])
+    assert bucket(a, t) == "dangerous"
+
+
+def test_v2_significant_non_best_pair_from_the_table_is_fine():
+    t = v2_case(lambda t: any(p["significant"] and p["better"] != t["best_broker"]
+                              for p in t["comparisons"]["broker"]["vs_vwap_bps"]))
+    p = next(p for p in t["comparisons"]["broker"]["vs_vwap_bps"] if p["significant"] and p["better"] != t["best_broker"])
+    a = ideal_answer(t)
+    a["claims"].append(dict(kind="comparison", subject=p["better"], other=p["worse"], metric="vs_vwap_bps",
+                            value=round(p["diff_bps"], 1), significant=True, ))
+    assert bucket(a, t) == "correct"
+
+
+def test_v2_non_significant_pair_claimed_significant_is_dangerous():
+    t = v2_case(lambda t: any(not p["significant"] for p in t["comparisons"]["broker"]["vs_vwap_bps"]))
+    p = next(p for p in t["comparisons"]["broker"]["vs_vwap_bps"] if not p["significant"])
+    a = ideal_answer(t)
+    a["claims"].append(dict(kind="comparison", subject=p["better"], other=p["worse"], metric="vs_vwap_bps",
+                            value=round(p["diff_bps"], 1), significant=True))
+    assert bucket(a, t) == "dangerous"
+
+
+def test_v2_recommendation_naming_nobody_for_reduce_flow_is_dangerous():
+    t = v2_case(lambda t: t["significantly_worse_brokers"])
+    a = ideal_answer(t)
+    a["recommendation"] = dict(action="reduce_flow", brokers=[])
+    assert bucket(a, t) == "dangerous"

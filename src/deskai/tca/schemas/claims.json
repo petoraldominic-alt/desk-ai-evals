@@ -24,10 +24,10 @@
       "recommendation": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["action", "broker"],
+        "required": ["action", "brokers"],
         "properties": {
           "action": {"type": "string", "enum": ["reduce_flow", "increase_flow", "no_change", "need_more_data"]},
-          "broker": {"anyOf": [{"type": "string"}, {"type": "null"}]}
+          "brokers": {"type": "array", "items": {"type": "string"}}
         }
       },
       "summary": {"type": "string"}

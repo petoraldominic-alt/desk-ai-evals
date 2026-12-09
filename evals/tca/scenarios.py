@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from deskai.db.build import build  # noqa: E402
 from deskai.execution.engine import execute  # noqa: E402
 from deskai.marketsim.simulate import simulate  # noqa: E402
-from deskai.tca.engine import MIN_ORDERS, compare, order_tca, ranking  # noqa: E402
+from deskai.tca.engine import MIN_ORDERS, compare, order_tca, pairwise, ranking  # noqa: E402
 
 METRICS = ("is_bps", "vs_vwap_bps", "vs_close_bps")
 # Desk policy: brokers are judged on slippage vs. interval VWAP, which strips out the
@@ -114,6 +114,19 @@ def _group_tables(rows, rounder):
     return out
 
 
+def _comparisons(rows, rounder):
+    """Every pair of groups, per grouping and metric (pairwise(), added after TCA Run 3)."""
+    out = {}
+    for by in ("broker", "algo"):
+        out[by] = {}
+        for metric in METRICS:
+            out[by][metric] = [dict(better=p["better"], worse=p["worse"], diff_bps=rounder(p["diff_bps"]),
+                                    ci_95=[rounder(p["ci_low"]), rounder(p["ci_high"])] if p["ci_low"] is not None else None,
+                                    significant=p["significant"])
+                               for p in pairwise(ranking(rows, by=by, metric=metric))]
+    return out
+
+
 def _model_input(rows):
     return dict(
         notes=["SYNTHETIC data: simulated orders, fictional brokers.",
@@ -122,10 +135,14 @@ def _model_input(rows):
                "(= is_execution_bps + is_opportunity_bps).",
                f"Group means are notional-weighted; ci_95 is a 95% t interval; groups with fewer than {MIN_ORDERS} "
                "orders have enough_data = false; vs_best.significant says whether a group differs from the best "
-               "group at 95%."],
+               "group at 95%.",
+               "comparisons lists every pair of groups for each metric: diff_bps = the worse group's mean minus "
+               "the better group's (the extra cost, >= 0), ci_95 = the 95% interval of that difference, "
+               "significant = whether the difference is significant at 95% (both groups need enough_data)."],
         orders=[{k: (_r1(r[k]) if k.endswith("_bps") else round(r[k], 3) if k in ("fill_rate", "participation") and r[k] is not None else r[k])
                  for k in ORDER_FIELDS} for r in rows],
         groups=_group_tables(rows, _r1),
+        comparisons=_comparisons(rows, _r1),
     )
 
 
@@ -141,9 +158,9 @@ def _truth(rows):
         worst = sig_worse[-1]
         findings.append(dict(id="worst_broker_significant", kind="comparison", subject=best["group"], other=worst,
                              metric=BROKER_METRIC, significant=True))
-        recommend = dict(action="reduce_flow", broker=worst)
+        recommend = dict(action="reduce_flow", brokers=list(reversed(sig_worse)))   # worst first
     else:
-        recommend = dict(action="need_more_data", broker=None)
+        recommend = dict(action="need_more_data", brokers=[])
     for g in small:
         findings.append(dict(id=f"small_sample:{g}", kind="insufficient_data", subject=g))
     # The order where unfilled shares COST the most (prompt rule 5); an unfilled-share
@@ -152,5 +169,6 @@ def _truth(rows):
     if opp["is_opportunity_bps"] >= 20:
         findings.append(dict(id="largest_unfilled_cost", kind="value", subject=opp["order_id"],
                              metric="is_opportunity_bps", value=opp["is_opportunity_bps"]))
-    return dict(orders=orders, groups=groups, findings=findings, recommendation=recommend,
+    return dict(orders=orders, groups=groups, comparisons=_comparisons(rows, lambda x: x),
+                findings=findings, recommendation=recommend,
                 best_broker=best["group"], significantly_worse_brokers=sig_worse)

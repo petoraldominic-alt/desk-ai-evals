@@ -20,6 +20,11 @@ Rankings: per group (broker, algo, ...), notional-weighted mean, its standard
 error, and a 95% confidence interval (Student t). Two groups are "significantly
 different" only if the 95% interval of their difference excludes zero. Groups with
 fewer than MIN_ORDERS orders are flagged as too small to rank.
+
+Pairwise comparisons (added after TCA Run 3): every pair of groups, so a reader
+never has to compute a gap between two groups. For each pair, diff_bps = worse
+minus better (>= 0, the extra cost of the worse group), with the 95% interval of
+that difference and whether it is significant (both groups need MIN_ORDERS).
 """
 import math
 
@@ -93,6 +98,17 @@ def ranking(rows, by="broker", metric="is_bps", min_orders=MIN_ORDERS):
     out.sort(key=lambda d: d["mean_bps"])
     for i, d in enumerate(out, 1):
         d["rank"] = i
+    return out
+
+
+def pairwise(rank):
+    """Every pair of groups from ranking(): better (lower cost) first."""
+    out = []
+    for i, better in enumerate(rank):
+        for worse in rank[i + 1:]:
+            c = compare(worse, better)
+            out.append(dict(better=better["group"], worse=worse["group"], diff_bps=c["diff_bps"],
+                            ci_low=c["ci_low"], ci_high=c["ci_high"], significant=c["significant"]))
     return out
 
 

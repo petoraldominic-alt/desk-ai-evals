@@ -1,0 +1,21 @@
+# FROZEN config of TCA Run 5 (v2 tables: pairwise comparisons, list of brokers). Run from evals/tca:
+#   promptfoo eval -c frozen/configs/run5.yaml -r file://../providers/oracle_run4-5.py   # offline self-check
+#   caffeinate -i env REQUEST_TIMEOUT_MS=600000 promptfoo eval -c frozen/configs/run5.yaml --repeat 3 --no-cache -j 2   # PAID: 120 calls
+description: "TCA Run 5 (frozen)"
+prompts:
+  - file://../prompts/commentary_run4-5.txt
+providers:
+  - id: anthropic:messages:claude-sonnet-5-5
+    label: "sonnet"
+    config: &cfg
+      max_tokens: 8000
+      output_format: file://../schemas/claims_run4-5.json
+  - id: anthropic:messages:claude-haiku-5-5
+    label: "haiku"
+    config: *cfg
+defaultTest:
+  assert:
+    - type: is-json
+    - type: python
+      value: file://../graders/claims_match_run4-5.py
+tests: file://../../datasets/holdout2_v2.yaml

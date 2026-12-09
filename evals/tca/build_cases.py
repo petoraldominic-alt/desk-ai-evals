@@ -21,6 +21,9 @@ SETS = {
     "tuning": range(100, 120),     # used to develop the prompt
     "holdout1": range(200, 220),   # never used for tuning; committed before any model run
     "holdout2": range(300, 320),   # built before the Route 2 engine change it measures
+    # v2 tables (pairwise comparisons, list of brokers), same seeds: Runs 4-5
+    "tuning_v2": range(100, 120),
+    "holdout2_v2": range(300, 320),
 }
 
 HEADER = {
@@ -29,6 +32,10 @@ HEADER = {
                 "# committed before any model run on the TCA suite.",
     "holdout2": "TCA commentary, held-out set #2: 20 SYNTHETIC scenarios (seeds 300-319). Never used for tuning;\n"
                 "# committed before the engine change it measures (pairwise broker comparisons in the tables).",
+    "tuning_v2": "TCA commentary, tuning set (seeds 100-119) with v2 tables: pairwise comparisons, list of brokers. SYNTHETIC.",
+    "holdout2_v2": "TCA commentary, held-out set #2 (seeds 300-319) with v2 tables: pairwise comparisons, list of brokers.\n"
+                   "# Same scenarios as holdout2.yaml (committed before the engine change; tests/test_tca_grader.py checks\n"
+                   "# the orders, rankings and findings are identical). SYNTHETIC. Never used for tuning.",
 }
 
 
@@ -41,9 +48,10 @@ def main(names):
         for seed in seeds:
             s = build_scenario(seed)
             tr = s["truth"]
+            named = tr["recommendation"].get("brokers") or ([tr["recommendation"]["broker"]] if tr["recommendation"].get("broker") else [])
             cases.append({
                 "description": f"scenario {seed} | {tr['recommendation']['action']}"
-                               + (f" {tr['recommendation']['broker']}" if tr["recommendation"]["broker"] else "")
+                               + (f" {', '.join(named)}" if named else "")
                                + f" | {len(tr['findings'])} findings",
                 "metadata": {"seed": seed, "spec": s["spec"]},
                 "vars": {"tca_input": json.dumps(s["input"], separators=(",", ":")), "truth": tr},

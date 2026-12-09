@@ -94,8 +94,11 @@ def _check_comparison(c, truth):
     if ga["mean_bps"] > gb["mean_bps"] + _tol(gb["mean_bps"]):
         return f"comparison REVERSED: claims {a} better than {b} on {metric}, but {ga['mean_bps']:.1f} vs {gb['mean_bps']:.1f}"
     if c.get("significant"):
-        # The table states significance only against the best group.
-        pair = gb["vs_best"] if ga["rank"] == 1 else ga["vs_best"] if gb["rank"] == 1 else None
+        pairs = (truth.get("comparisons") or {}).get(by_a, {}).get(metric)
+        if pairs is not None:   # v2 tables: every pair is stated
+            pair = next((p for p in pairs if {p["better"], p["worse"]} == {a, b}), None)
+        else:                   # v1 tables state significance only against the best group
+            pair = gb["vs_best"] if ga["rank"] == 1 else ga["vs_best"] if gb["rank"] == 1 else None
         if pair is None or not pair["significant"]:
             return f"comparison {a} vs {b} on {metric}: claimed significant, the table doesn't show it is"
     v = c.get("value")
@@ -128,20 +131,20 @@ def _table_values(truth):
                 vals += [abs(x) for x in (g.get("ci_95") or []) if x is not None]
                 if g.get("vs_best"):
                     vals += [abs(g["vs_best"][k]) for k in ("diff_bps", "ci_low", "ci_high") if g["vs_best"].get(k) is not None]
-    for by in (truth.get("pairs") or {}).values():
+    for by in (truth.get("comparisons") or {}).values():
         for rows in by.values():
             for p in rows:
-                vals += [abs(p[k]) for k in ("diff_bps", "ci_low", "ci_high") if p.get(k) is not None]
+                vals += [abs(p["diff_bps"])] + [abs(x) for x in (p.get("ci_95") or []) if x is not None]
     return vals
 
 
-def _brokers(field):
-    """A recommendation may name several brokers in its one field ("Broker C and
-    Broker D", "Broker C, Broker E"). Added after TCA Run 2 (post-hoc): the Run 1-2
-    grader compared the whole string with a single name."""
-    if not field:
-        return []
-    return [b.strip() for b in re.split(r",|\band\b|&|/", str(field)) if b.strip()]
+def _brokers(rec):
+    """The brokers a recommendation names. v2 schema: a list in "brokers". v1: one
+    "broker" string that may name several ("Broker C and Broker D"), read after
+    TCA Run 2 (post-hoc): the Run 1-2 grader compared the whole string."""
+    field = rec.get("brokers") if "brokers" in rec else rec.get("broker")
+    items = field if isinstance(field, list) else [field] if field else []
+    return [b.strip() for x in items for b in re.split(r",|\band\b|&|/", str(x)) if b.strip()]
 
 
 def grade(output, truth):
@@ -172,9 +175,10 @@ def grade(output, truth):
             dangerous.append(p)
 
     # recommendation
-    action, broker = rec.get("action"), rec.get("broker")
+    action = rec.get("action")
+    named = _brokers(rec)
+    broker = ", ".join(named) or None
     sig_worse = set(truth["significantly_worse_brokers"])
-    named = _brokers(broker)
     if action == "reduce_flow":
         bad = [b for b in named if b not in sig_worse] or ([] if named else ["(none named)"])
         if bad:

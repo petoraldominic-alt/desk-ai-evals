@@ -4,7 +4,7 @@ import datetime as dt
 import pytest
 
 from deskai.db.build import build
-from deskai.tca.engine import compare, order_tca, ranking
+from deskai.tca.engine import compare, order_tca, pairwise, ranking
 
 D = dt.date(2030, 1, 2)          # a date the simulator never uses
 
@@ -133,3 +133,22 @@ def test_noisy_difference_is_not_significant():
 def test_small_groups_are_flagged_and_never_significant():
     r = ranking(rows("A", [1, 1.1, 0.9]) + rows("D", [50, 51, 49]))
     assert not r[0]["enough_data"] and not compare(r[0], r[1])["significant"]
+
+
+# --- pairwise comparisons (added after TCA Run 3) ---
+
+def test_pairwise_covers_every_pair_better_first_with_positive_gap():
+    r = ranking(rows("A", [1, 2, 3, 2, 1, 2]) + rows("B", [5, 6, 5, 6, 5, 6]) + rows("C", [20, 21, 19, 22, 20, 21]))
+    p = pairwise(r)
+    assert [(x["better"], x["worse"]) for x in p] == [("A", "B"), ("A", "C"), ("B", "C")]
+    assert all(x["diff_bps"] > 0 and x["ci_low"] <= x["diff_bps"] <= x["ci_high"] for x in p)
+    bc = p[2]
+    assert bc["diff_bps"] == pytest.approx(r[2]["mean_bps"] - r[1]["mean_bps"])
+    assert bc["significant"] == compare(r[2], r[1])["significant"] is True
+
+
+def test_pairwise_matches_vs_best_and_respects_small_groups():
+    r = ranking(rows("A", [1, 1.1, 0.9]) + rows("B", [5, 6, 5, 6, 5, 6]) + rows("C", [20, 21, 19, 22, 20, 21]))
+    p = {(x["better"], x["worse"]): x for x in pairwise(r)}
+    assert not p[("A", "B")]["significant"] and not p[("A", "C")]["significant"]   # A has 3 orders
+    assert p[("B", "C")]["significant"]                                          # both rankable
