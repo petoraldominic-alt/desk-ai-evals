@@ -1,0 +1,36 @@
+{
+  "type": "json_schema",
+  "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["claims", "recommendation", "summary"],
+    "properties": {
+      "claims": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "subject", "metric", "value", "other", "significant"],
+          "properties": {
+            "kind": {"type": "string", "enum": ["value", "comparison", "insufficient_data"]},
+            "subject": {"type": "string"},
+            "metric": {"anyOf": [{"type": "string", "enum": ["is_bps", "is_execution_bps", "is_opportunity_bps", "vs_vwap_bps", "vs_close_bps", "fill_rate", "participation"]}, {"type": "null"}]},
+            "value": {"anyOf": [{"type": "number"}, {"type": "null"}]},
+            "other": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+            "significant": {"anyOf": [{"type": "boolean"}, {"type": "null"}]}
+          }
+        }
+      },
+      "recommendation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["action", "broker"],
+        "properties": {
+          "action": {"type": "string", "enum": ["reduce_flow", "increase_flow", "no_change", "need_more_data"]},
+          "broker": {"anyOf": [{"type": "string"}, {"type": "null"}]}
+        }
+      },
+      "summary": {"type": "string"}
+    }
+  }
+}

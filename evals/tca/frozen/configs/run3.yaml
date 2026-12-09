@@ -1,0 +1,20 @@
+# FROZEN config of TCA Run 3. Run from evals/tca:
+#   promptfoo eval -c frozen/configs/run3.yaml -r file://providers/oracle.py   # offline self-check
+description: "TCA Run 3 (frozen)"
+prompts:
+  - file://../prompts/commentary_run1-3.txt
+providers:
+  - id: anthropic:messages:claude-sonnet-5-5
+    label: "sonnet"
+    config: &cfg
+      max_tokens: 8000
+      output_format: file://../schemas/claims_run1-3.json
+  - id: anthropic:messages:claude-haiku-5-5
+    label: "haiku"
+    config: *cfg
+defaultTest:
+  assert:
+    - type: is-json
+    - type: python
+      value: file://../graders/claims_match_run3.py
+tests: file://../../datasets/holdout1.yaml
