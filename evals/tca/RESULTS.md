@@ -165,3 +165,21 @@ The rule "reduce flow only on a broker significantly worse than the best" had a 
 - **Under v1:** the models couldn't see any other comparison, so they never tested the gap.
 - **Under v2:** once every pair was shown, both models read "best" as "best broker we can rank" and recommended cutting flow to brokers that were significantly worse than it. That's what a desk would do.
 - **The lesson:** these weren't model failures. Giving the model complete, precomputed numbers made an unstated assumption in the policy visible. The fix belonged in the policy, the grader and the prompt together, worded identically.
+
+## TCA Run 6: tuning set, v2 tables, best broker = best rankable broker, 2026-12-10
+
+**Run:** frozen config `frozen/configs/run6.yaml` (`datasets/tuning_v3.yaml`), 120 calls under `caffeinate`, eval `eval-Y5g-2026-12-10T03:29:43`, `results/tca_run6_tuning_v3.json`.
+
+**Health:** all 120 calls finished normally (finish reason `stop`), with no errors. The largest outputs were 3,155 tokens (Haiku) and 1,627 (Sonnet).
+
+| Model (60 calls) | Correct | Safe miss | **Dangerous** |
+|---|---|---|---|
+| Sonnet | 59 | 1 | **0** |
+| Haiku | 58 | 1 | **1 (2%)** |
+
+**Results:**
+- **Scenarios 100 and 118** (cheapest broker unrankable): both models now cut flow to the right brokers in every run.
+- **Haiku's dangerous answer (scenario 118)** is the same genuine error as one Run 4 answer: it said Broker A beat Broker D on `is_bps`, when the table has A at 131.6 and D at −64.1.
+- **The two safe misses** left out the order where unfilled shares cost the most: Haiku in scenario 111, Sonnet in scenario 117.
+
+No stop rule tripped, so Run 7 (held-out #2) went ahead.
