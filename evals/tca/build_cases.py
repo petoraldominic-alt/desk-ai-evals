@@ -24,6 +24,9 @@ SETS = {
     # v2 tables (pairwise comparisons, list of brokers), same seeds: Runs 4-5
     "tuning_v2": range(100, 120),
     "holdout2_v2": range(300, 320),
+    # v3: same tables as v2; expected answers under the post-Run 4 policy (best = best rankable broker)
+    "tuning_v3": range(100, 120),
+    "holdout2_v3": range(300, 320),
 }
 
 HEADER = {
@@ -36,6 +39,11 @@ HEADER = {
     "holdout2_v2": "TCA commentary, held-out set #2 (seeds 300-319) with v2 tables: pairwise comparisons, list of brokers.\n"
                    "# Same scenarios as holdout2.yaml (committed before the engine change; tests/test_tca_grader.py checks\n"
                    "# the orders, rankings and findings are identical). SYNTHETIC. Never used for tuning.",
+    "tuning_v3": "TCA commentary, tuning set (seeds 100-119): v2 tables, expected answers under the post-Run 4 policy\n"
+                 "# (the best broker = the lowest-cost broker with enough orders to rank). SYNTHETIC.",
+    "holdout2_v3": "TCA commentary, held-out set #2 (seeds 300-319): v2 tables, expected answers under the post-Run 4 policy\n"
+                   "# (the best broker = the lowest-cost broker with enough orders to rank). Same model input as holdout2_v2.yaml.\n"
+                   "# SYNTHETIC. Never used for tuning; no model has seen it.",
 }
 
 

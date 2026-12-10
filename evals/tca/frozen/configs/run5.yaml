@@ -1,3 +1,5 @@
+# NOT RUN. Planned as TCA Run 5 with the Run 4 files; superseded after Run 4 tripped a stop rule.
+# The held-out #2 run is TCA Run 7 (frozen/configs/run7.yaml). Kept only because it was committed.
 # FROZEN config of TCA Run 5 (v2 tables: pairwise comparisons, list of brokers). Run from evals/tca:
 #   promptfoo eval -c frozen/configs/run5.yaml -r file://../providers/oracle_run4-5.py   # offline self-check
 #   caffeinate -i env REQUEST_TIMEOUT_MS=600000 promptfoo eval -c frozen/configs/run5.yaml --repeat 3 --no-cache -j 2   # PAID: 120 calls

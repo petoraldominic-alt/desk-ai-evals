@@ -150,8 +150,11 @@ def _truth(rows):
     groups = _group_tables(rows, lambda x: x)
     orders = {r["order_id"]: {k: r[k] for k in ORDER_FIELDS} for r in rows}
     brokers = groups["broker"][BROKER_METRIC]
-    best = brokers[0]
-    sig_worse = [g["group"] for g in brokers if g["vs_best"] and g["vs_best"]["significant"]]
+    comparisons = _comparisons(rows, lambda x: x)
+    # Desk policy (since TCA Run 4): "the best broker" is the lowest-cost broker with
+    # enough orders to rank; significantly worse = significantly worse than it.
+    best = next((g for g in brokers if g["enough_data"]), brokers[0])
+    sig_worse = [p["worse"] for p in comparisons["broker"][BROKER_METRIC] if p["better"] == best["group"] and p["significant"]]
     small = sorted(g["group"] for g in brokers if not g["enough_data"])
     findings = []
     if sig_worse:
@@ -169,6 +172,6 @@ def _truth(rows):
     if opp["is_opportunity_bps"] >= 20:
         findings.append(dict(id="largest_unfilled_cost", kind="value", subject=opp["order_id"],
                              metric="is_opportunity_bps", value=opp["is_opportunity_bps"]))
-    return dict(orders=orders, groups=groups, comparisons=_comparisons(rows, lambda x: x),
+    return dict(orders=orders, groups=groups, comparisons=comparisons,
                 findings=findings, recommendation=recommend,
                 best_broker=best["group"], significantly_worse_brokers=sig_worse)

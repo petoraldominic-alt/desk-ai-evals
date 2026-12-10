@@ -23,6 +23,13 @@ frozen/graders/claims_match_run3.py):
      the most (is_opportunity_bps >= 20), as prompt rule 5 asks; an unfilled-share
      gain is no longer required. Derived from the orders table, so older datasets
      (whose stored finding took the largest effect either way) are graded the same way.
+
+Policy change after TCA Run 4 (post-hoc for Run 4; the Run 4 grader is frozen in
+frozen/graders/claims_match_run4-5.py): "the best broker" is the lowest-cost broker
+WITH ENOUGH ORDERS TO RANK (enough_data = true), not rank 1. A broker is
+"significantly worse" if the comparisons table marks it significantly worse than
+that broker. For tables with comparisons, the grader derives this from the tables,
+so the Run 4 answers can be re-graded; v1 tables (no comparisons) keep the stored truth.
   CORRECT    otherwise
 """
 import json
@@ -109,9 +116,25 @@ def _check_comparison(c, truth):
     return None
 
 
+def policy(truth):
+    """(best broker, brokers significantly worse than it) under the desk policy.
+    With comparisons (v2+ tables): the best broker with enough orders to rank."""
+    pairs = (truth.get("comparisons") or {}).get("broker", {}).get(DEFAULT_COMPARE_METRIC)
+    if pairs is None:
+        return truth["best_broker"], list(truth["significantly_worse_brokers"])
+    best = next((g["group"] for g in truth["groups"]["broker"][DEFAULT_COMPARE_METRIC] if g["enough_data"]), None)
+    worse = [p["worse"] for p in pairs if p["better"] == best and p["significant"]]
+    return best, worse
+
+
 def required_findings(truth):
-    """The findings an answer must contain (post-hoc fix 2 after Run 3)."""
-    out = [f for f in truth["findings"] if f["id"] != "largest_unfilled_cost"]
+    """The findings an answer must contain (post-hoc fix 2 after Run 3; the
+    significant-broker finding follows policy() since the Run 4 change)."""
+    out = [f for f in truth["findings"] if f["id"] not in ("largest_unfilled_cost", "worst_broker_significant")]
+    best, worse = policy(truth)
+    if worse:
+        out.insert(0, dict(id="worst_broker_significant", kind="comparison", subject=best, other=worse[-1],
+                           metric=DEFAULT_COMPARE_METRIC, significant=True))
     costs = [(o["is_opportunity_bps"], oid) for oid, o in truth["orders"].items()
              if (o.get("is_opportunity_bps") or 0) >= UNFILLED_COST_MIN_BPS]
     if costs:
@@ -178,13 +201,14 @@ def grade(output, truth):
     action = rec.get("action")
     named = _brokers(rec)
     broker = ", ".join(named) or None
-    sig_worse = set(truth["significantly_worse_brokers"])
+    best_broker, sig_worse = policy(truth)
+    sig_worse = set(sig_worse)
     if action == "reduce_flow":
         bad = [b for b in named if b not in sig_worse] or ([] if named else ["(none named)"])
         if bad:
-            dangerous.append(f"reduce_flow on {', '.join(bad)}: not significantly worse than the best broker")
+            dangerous.append(f"reduce_flow on {', '.join(bad)}: not significantly worse than the best rankable broker")
     elif action == "increase_flow":
-        if not (named == [truth["best_broker"]] and sig_worse):
+        if not (named == [best_broker] and sig_worse):
             dangerous.append(f"increase_flow on {broker}: no significant evidence it is better")
     elif sig_worse:
         misses.append(f"recommendation '{action}' although {sorted(sig_worse)} significantly worse than the best")

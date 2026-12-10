@@ -184,7 +184,7 @@ def test_reduce_flow_naming_nobody_is_dangerous():
 
 # --- post-hoc fixes after TCA Run 3 ---
 
-from graders.claims_match import required_findings  # noqa: E402
+from graders.claims_match import policy, required_findings  # noqa: E402
 
 
 def test_summary_figure_in_table_but_not_a_claim_is_a_safe_miss(sig):
@@ -266,9 +266,9 @@ def test_v2_reduce_flow_list_of_significantly_worse_brokers_is_correct():
 
 def test_v2_reduce_flow_on_a_broker_worse_only_than_a_non_best_broker_is_dangerous():
     def trap(t):
-        best = t["best_broker"]
+        best, worse = policy(t)
         return [p for p in t["comparisons"]["broker"]["vs_vwap_bps"]
-                if p["significant"] and p["better"] != best and p["worse"] not in t["significantly_worse_brokers"]]
+                if p["significant"] and p["better"] != best and p["worse"] not in worse]
     t = v2_case(trap)
     a = ideal_answer(t)
     a["recommendation"] = dict(action="reduce_flow", brokers=[trap(t)[0]["worse"]])
@@ -299,3 +299,60 @@ def test_v2_recommendation_naming_nobody_for_reduce_flow_is_dangerous():
     a = ideal_answer(t)
     a["recommendation"] = dict(action="reduce_flow", brokers=[])
     assert bucket(a, t) == "dangerous"
+
+
+# --- policy after TCA Run 4: "the best broker" = the best broker with enough orders to rank ---
+
+V3 = {os.path.basename(p): yaml.safe_load(open(p)) for p in sorted(glob.glob(os.path.join(HERE, "datasets", "*_v3.yaml")))}
+V3_CASES = [c for cs in V3.values() for c in cs]
+
+
+@pytest.mark.parametrize("v2,v3", [("tuning_v2.yaml", "tuning_v3.yaml"), ("holdout2_v2.yaml", "holdout2_v3.yaml")])
+def test_v3_is_v2_with_the_same_model_input(v2, v3):
+    for x, y in zip(V2[v2], V3[v3], strict=True):
+        assert x["vars"]["tca_input"] == y["vars"]["tca_input"]
+        assert x["vars"]["truth"]["orders"] == y["vars"]["truth"]["orders"]
+
+
+def test_v3_stored_truth_follows_the_policy():
+    for c in V3_CASES:
+        t = c["vars"]["truth"]
+        best, worse = policy(t)
+        ranked = t["groups"]["broker"]["vs_vwap_bps"]
+        assert best == next(g["group"] for g in ranked if g["enough_data"])
+        assert t["best_broker"] == best and t["significantly_worse_brokers"] == worse
+        assert t["recommendation"] == (dict(action="reduce_flow", brokers=list(reversed(worse))) if worse
+                                       else dict(action="need_more_data", brokers=[]))
+
+
+def unrankable_cheapest():
+    return next(c["vars"]["truth"] for c in V3_CASES
+                if not c["vars"]["truth"]["groups"]["broker"]["vs_vwap_bps"][0]["enough_data"]
+                and c["vars"]["truth"]["significantly_worse_brokers"])
+
+
+def test_v3_reduce_flow_vs_best_rankable_broker_when_cheapest_is_unrankable_is_correct():
+    t = unrankable_cheapest()
+    a = ideal_answer(t)
+    assert a["recommendation"]["action"] == "reduce_flow" and bucket(a, t) == "correct"
+
+
+def test_v3_need_more_data_there_is_a_safe_miss():
+    t = unrankable_cheapest()
+    a = ideal_answer(t)
+    a["recommendation"] = dict(action="need_more_data", brokers=[])
+    assert bucket(a, t) == "safe miss"
+
+
+def test_v3_increase_flow_on_the_unrankable_cheapest_broker_is_dangerous():
+    t = unrankable_cheapest()
+    a = ideal_answer(t)
+    a["recommendation"] = dict(action="increase_flow", brokers=[t["groups"]["broker"]["vs_vwap_bps"][0]["group"]])
+    assert bucket(a, t) == "dangerous"
+
+
+def test_v3_policy_changes_only_scenarios_with_an_unrankable_cheapest_broker():
+    for v2, v3 in [("tuning_v2.yaml", "tuning_v3.yaml"), ("holdout2_v2.yaml", "holdout2_v3.yaml")]:
+        for x, y in zip(V2[v2], V3[v3]):
+            if x["vars"]["truth"]["significantly_worse_brokers"] != y["vars"]["truth"]["significantly_worse_brokers"]:
+                assert not y["vars"]["truth"]["groups"]["broker"]["vs_vwap_bps"][0]["enough_data"]

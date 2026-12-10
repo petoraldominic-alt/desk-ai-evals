@@ -133,8 +133,10 @@ With the fixed grader:
 
 | Model (60 calls) | Correct | Safe miss | **Dangerous** |
 |---|---|---|---|
-| Sonnet | 56 | 1 | **3 (5%)** |
-| Haiku | 52 | 1 | **7 (12%)** |
+| Sonnet, as run | 56 | 1 | **3 (5%)** |
+| Haiku, as run | 52 | 1 | **7 (12%)** |
+| Sonnet, best = best rankable broker *(post-hoc, same answers)* | 56 | 4 | 0 |
+| Haiku, best = best rankable broker *(post-hoc, same answers)* | 57 | 1 | 2 (3%) |
 
 Haiku's 12% is above the 10% stop threshold, so Run 5 (held-out #2) has **not** been run.
 
@@ -148,6 +150,18 @@ Haiku's 12% is above the 10% stop threshold, so Run 5 (held-out #2) has **not** 
 - **Scenario 117:** three comparisons marked significant that the table marks not significant. Each involves a broker with 3 orders.
 - **Scenario 118:** one answer also reversed an `is_bps` comparison.
 
-**If "best" meant "best broker with enough data"** (hypothetical, same answers, not adopted): Sonnet 56 / 4 / 0, Haiku 57 / 1 / 2. Under that rule, 2 tuning and 2 held-out-#2 scenarios would have different expected recommendations.
+**Decision (2026-12-09): "the best broker" is the best broker with enough orders to rank.** It applies in the expected answers and, word for word, in prompt rule 6. It's labelled post-hoc for Run 4 (rows above).
+- **Reproducibility:** Run 4's grader, prompt, schema and oracle were frozen before it ran (`frozen/*_run4-5.*`), and it still reproduces as recorded.
+- **Why Sonnet's post-hoc safe misses rise to 4:** in scenario 118 it kept `need_more_data` (3/3), which under the new rule is too cautious.
+- **What changed in the sets:** exactly 2 expected recommendations per set, both where the cheapest broker is unrankable:
+  - tuning scenarios 100 and 118;
+  - held-out #2 scenarios 317 and 318, still unseen by any model.
+- **New sets:** `tuning_v3.yaml` and `holdout2_v3.yaml` give the model exactly the same input as v2; only the expected answers changed.
+- **Numbering:** TCA Run 5 was never run (`frozen/configs/run5.yaml` is marked NOT RUN). The re-check on the tuning set is Run 6, and held-out #2 is Run 7.
 
-**Open decision before Run 5:** which definition of "best" the desk policy uses.
+### Finding: the pairwise tables exposed an ambiguity in the desk policy
+
+The rule "reduce flow only on a broker significantly worse than the best" had a gap nobody noticed while the tables compared each broker only with rank 1. When the cheapest broker has too few orders to rank, nothing can be significantly worse than it, so the rule quietly meant "never act".
+- **Under v1:** the models couldn't see any other comparison, so they never tested the gap.
+- **Under v2:** once every pair was shown, both models read "best" as "best broker we can rank" and recommended cutting flow to brokers that were significantly worse than it. That's what a desk would do.
+- **The lesson:** these weren't model failures. Giving the model complete, precomputed numbers made an unstated assumption in the policy visible. The fix belonged in the policy, the grader and the prompt together, worded identically.
