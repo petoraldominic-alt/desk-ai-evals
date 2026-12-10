@@ -25,6 +25,8 @@ RUNS = {
                   "frozen/prompts/commentary_run4-5.txt", "datasets/tuning_v2.yaml"),
     "TCA Run 6": ("results/tca_run6_tuning_v3.json", "frozen/graders/claims_match_run6-7.py",
                   "frozen/prompts/commentary_run6-7.txt", "datasets/tuning_v3.yaml"),
+    "TCA Run 7": ("results/tca_run7_holdout2_v3.json", "frozen/graders/claims_match_run6-7.py",
+                  "frozen/prompts/commentary_run6-7.txt", "datasets/holdout2_v3.yaml"),
 }
 
 

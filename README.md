@@ -1,6 +1,6 @@
 # Desk AI Evals
 
-[![CI](https://github.com/petoraldominic-alt/desk-ai-evals/actions/workflows/ci.yml/badge.svg)](https://github.com/petoraldominic-alt/desk-ai-evals/actions/workflows/ci.yml) *CI runs the unit tests, the oracle self-check on every test set, and the Runs 1–7 reproduction check, all offline with no API key.*
+[![CI](https://github.com/petoraldominic-alt/desk-ai-evals/actions/workflows/ci.yml/badge.svg)](https://github.com/petoraldominic-alt/desk-ai-evals/actions/workflows/ci.yml) *CI runs the unit tests, the oracle self-check on every test set, and the reproduction checks for every recorded run (order intake Runs 1–7, TCA Runs 1–7), all offline with no API key.*
 
 **Can an LLM turn a PM's free-text instruction into an order ticket without ever sending a wrong order?**
 Claude Sonnet 5.5 and Haiku 5.5 were tested on 80 held-out Asia order instructions across four adversarial sets (never used for tuning), 3 runs each, with and without a deterministic pre-trade validator.
@@ -35,7 +35,7 @@ Full run-by-run log, eval IDs and failure analysis: [**evals/intake/RESULTS.md**
 | Suite | Task | Status |
 |---|---|---|
 | Order intake: [`src/deskai/intake/`](src/deskai/intake/), evals in [`evals/intake/`](evals/intake/) | PM free-text instruction → structured order ticket | 7 runs recorded: 4 held-out sets, validator v2 with a securities master, injection hardening |
-| Execution + TCA: [`src/deskai/marketsim/`](src/deskai/marketsim/), [`execution/`](src/deskai/execution/), [`tca/`](src/deskai/tca/); evals in [`evals/tca/`](evals/tca/) | Simulated VWAP/TWAP/POV/close fills → implementation shortfall, VWAP and close slippage, broker and algo rankings → AI commentary graded against the computed numbers | 3 runs recorded; held-out #1: **1/60 dangerous** for each model (as run) |
+| Execution + TCA: [`src/deskai/marketsim/`](src/deskai/marketsim/), [`execution/`](src/deskai/execution/), [`tca/`](src/deskai/tca/); evals in [`evals/tca/`](evals/tca/) | Simulated VWAP/TWAP/POV/close fills → implementation shortfall, VWAP and close slippage, broker and algo rankings → AI commentary graded against the computed numbers | 6 runs recorded; held-out #2 (final system): **0/60 dangerous** for both models; held-out #1 (baseline): 1/60 each |
 | `positioning/` | Short interest + ownership data → PM positioning view | planned |
 | `reconciliation/` | Blotter vs. broker confirms → breaks found | planned |
 
@@ -50,14 +50,19 @@ Code computes every number; the AI only writes the commentary, and a determinist
   - **Dangerous:** a wrong number or sign, a reversed or unsupported comparison, or moving flow on evidence that isn't significant.
   - **Safe miss:** a missing finding or a needless hedge.
 
-  - **Results so far:**
+  - **Results (SYNTHETIC data, fictional brokers):**
 
-    | Held-out #1, 3 runs per case (TCA Run 3) | Sonnet **dangerous** | Haiku **dangerous** | Sonnet correct | Haiku correct |
+    | Held-out, 3 runs per case | Sonnet **dangerous** | Haiku **dangerous** | Sonnet correct | Haiku correct |
     |---|---|---|---|---|
-    | As run | **1/60** (2%) | **1/60** (2%) | 98% | 95% |
-    | Grader fixed *(post-hoc, same answers)* | 1/60 (2%) | 0/60 | 98% | 98% |
+    | TCA Run 3 · held-out #1 · baseline, as run | **1/60** (2%) | **1/60** (2%) | 98% | 95% |
+    | TCA Run 3 · grader fixed *(post-hoc, same answers)* | 1/60 (2%) | 0/60 | 98% | 98% |
+    | **TCA Run 7 · held-out #2 · pairwise tables + clarified policy** | **0/60** | **0/60** | 100% | 100% |
 
-    Sonnet's error is real: it quoted a broker's gap to the best broker as its gap to a different broker. Haiku's was a correct table figure missing from its claims list, which the fixed grader counts as a safe miss. Full log: [**evals/tca/RESULTS.md**](evals/tca/RESULTS.md)
+    - **Baseline:** Sonnet's one error was real: it quoted a broker's gap to the best broker as its gap to a different broker. The fix was in code, not the prompt: the TCA engine now computes every pairwise comparison, so the model never works out a gap itself.
+    - **Finding:** the complete tables exposed an ambiguity in the desk policy. "Reduce flow only on a broker significantly worse than the best" silently meant "never act" whenever the cheapest broker had too few orders to rank. With every pair visible, both models read "best" as "best broker we can rank". That reading was adopted as the policy, word for word in the grader and the prompt.
+    - **Caveats:** the two rows use different held-out sets, and 2/120 vs. 0/120 dangerous isn't statistically significant on its own. Run 7's 120/120 was checked against planted errors in its own answers (flipped recommendations 120/120 caught, false significance 118/118).
+
+    Full log and failure analysis: [**evals/tca/RESULTS.md**](evals/tca/RESULTS.md)
 
 ## Order handling
 

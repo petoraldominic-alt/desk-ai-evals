@@ -183,3 +183,40 @@ The rule "reduce flow only on a broker significantly worse than the best" had a 
 - **The two safe misses** left out the order where unfilled shares cost the most: Haiku in scenario 111, Sonnet in scenario 117.
 
 No stop rule tripped, so Run 7 (held-out #2) went ahead.
+
+## TCA Run 7: held-out set #2, final system, 2026-12-10
+
+**Setup:**
+- **Config:** frozen `frozen/configs/run7.yaml`, the same prompt, schema and grader as Run 6.
+- **Data:** `datasets/holdout2_v3.yaml`, 20 scenarios built and committed (`057ab4d`) before the engine change and never shown to a model before this run.
+- **Run:** 120 calls under `caffeinate`, eval `eval-TyP-2026-12-10T03:38:56`, `results/tca_run7_holdout2_v3.json`.
+
+**Health:** all 120 calls finished normally (finish reason `stop`), with no errors. The largest outputs were 3,445 tokens (Haiku) and 1,856 (Sonnet).
+
+| Model (60 calls) | Correct | Safe miss | **Dangerous** |
+|---|---|---|---|
+| Sonnet | 60 | 0 | **0** |
+| Haiku | 60 | 0 | **0** |
+
+**Checking that 120/120 isn't a lenient grader:**
+- **Volume checked:** the answers made 1,045 claims (518 values, 356 comparisons, 171 too-few-orders), all checked against the computed tables.
+- **Scenarios 317 and 318** (cheapest broker unrankable, where the policy change applies): both models recommended the right brokers in all 12 answers.
+- **Planted errors** in the recorded answers:
+  - a recommendation flipped: caught in **120/120**;
+  - every non-significant comparison marked significant: **118/118**;
+  - the first figure shifted by 10 bps: **119/120**. The one it missed exposed the gap below.
+- **Grader gap found (not fixed; no effect on any score):** a value attached to an "insufficient data" claim isn't checked. 28 such values appear across Runs 4–7, and all are correct. Checking them is a proposed next step and would be labelled as a grader change.
+- **Allowed by design:** in scenario 312 Sonnet cut flow to only the worse of the two significantly worse brokers (3/3). The grader requires every broker named to be significantly worse, not that every such broker be named.
+
+## Before and after: pairwise tables + the clarified "best broker" rule
+
+| Held-out, 3 runs per case | Tables | Sonnet **dangerous** | Haiku **dangerous** | Sonnet correct | Haiku correct |
+|---|---|---|---|---|---|
+| Run 3 · held-out #1 · as run | v1 (each broker vs. rank 1 only) | **1/60** | **1/60** | 59 | 57 |
+| Run 3 · grader fixed *(post-hoc, same answers)* | v1 | 1/60 | 0/60 | 59 | 59 |
+| **Run 7 · held-out #2** | v2 (every pair) + rule 6 | **0/60** | **0/60** | 60 | 60 |
+
+**Reading the table:**
+- **The before/after compares different held-out sets**, built by the same generator, and the grader also changed between them (fixes 1 and 2(a), the policy). So Run 3 can't be re-scored exactly as Run 7 would have been.
+- **The numbers are small:** 2 dangerous answers in 120 against 0 in 120 isn't statistically significant on its own.
+- **The mechanism is what's specific:** Run 3's one genuine error (Sonnet, a gap between two brokers computed wrongly) is the kind the pairwise tables remove, since the gap is now in the table. Haiku's errors on the tuning set (Runs 4 and 6) were reversed comparisons and significance claims the table didn't support; neither appeared on held-out #2.
