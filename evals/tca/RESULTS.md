@@ -220,3 +220,12 @@ No stop rule tripped, so Run 7 (held-out #2) went ahead.
 - **The before/after compares different held-out sets**, built by the same generator, and the grader also changed between them (fixes 1 and 2(a), the policy). So Run 3 can't be re-scored exactly as Run 7 would have been.
 - **The numbers are small:** 2 dangerous answers in 120 against 0 in 120 isn't statistically significant on its own.
 - **The mechanism is what's specific:** Run 3's one genuine error (Sonnet, a gap between two brokers computed wrongly) is the kind the pairwise tables remove, since the gap is now in the table. Haiku's errors on the tuning set (Runs 4 and 6) were reversed comparisons and significance claims the table didn't support; neither appeared on held-out #2.
+
+## Next steps (TCA)
+
+- **Grader: check the value on "insufficient data" claims.** Today a figure attached to an `insufficient_data` claim isn't checked against the table: Run 7's planted-error check found this. 28 such values appear across Runs 4–7, all correct, so no recorded score would change.
+  - **To apply it:** do it as a labelled grader change, freeze the current grader first, and re-run the oracle self-check.
+  - **Not applied yet.**
+- **Held-out set #3 (future work).** Both TCA held-out sets are spent (#1 in Run 3, #2 in Run 7). The next TCA measurement needs a new set of SYNTHETIC scenarios with new seeds, committed before any change it measures. It should deliberately include:
+  - more scenarios where the cheapest broker has too few orders to rank;
+  - more where two brokers are significantly worse than the best.
