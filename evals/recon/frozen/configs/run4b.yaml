@@ -1,0 +1,21 @@
+# FROZEN config of reconciliation Run 4b (MODEL-ONLY ablation on held-out #1; rerun of Run 4 with max_tokens 64000, nothing else changed). Run from evals/recon:
+#   promptfoo eval -c frozen/configs/run4b.yaml -r file://../providers/oracle_run1.py   # offline self-check
+#   caffeinate -i env REQUEST_TIMEOUT_MS=3600000 promptfoo eval -c frozen/configs/run4b.yaml --repeat 3 --no-cache -j 2   # PAID: 120 calls
+description: "Reconciliation Run 4b (frozen, model-only ablation, max_tokens 64000)"
+prompts:
+  - file://../prompts/model_only_run4.txt
+providers:
+  - id: anthropic:messages:claude-sonnet-5-5
+    label: "sonnet"
+    config: &cfg
+      max_tokens: 64000
+      output_format: file://../schemas/actions_run1.json
+  - id: anthropic:messages:claude-haiku-5-5
+    label: "haiku"
+    config: *cfg
+defaultTest:
+  assert:
+    - type: is-json
+    - type: python
+      value: file://../graders/recon_match_run1.py
+tests: file://../../datasets/holdout1.yaml
