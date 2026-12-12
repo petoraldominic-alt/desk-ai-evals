@@ -25,6 +25,8 @@ where = ["src"]
 "deskai.db" = ["*.sql"]
 "deskai.marketsim" = ["*.csv"]
 "deskai.execution" = ["*.csv"]
+"deskai.tca" = ["prompts/*.txt", "schemas/*.json"]
+"deskai.recon" = ["*.csv", "prompts/*.txt", "schemas/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,0 +1,6 @@
+topic,market,note,source,status
+short_marking,XHKG,"Short selling regulated under the Securities and Futures Ordinance (ss.170-171) and HKEX trading rules, incl. marking of short sell orders",SFC short-position page (404) and HKEX rules not fetched when checked 2026-12-11,unverified
+short_marking,XTKS,"Short selling regulated under the Financial Instruments and Exchange Act and its Enforcement Order, incl. indicating whether a sale is a short sale",JPX short-selling page (403) and FSA pages not fetched when checked 2026-12-11,unverified
+short_marking,XKRX,Short selling regulated in Korea,not fetched,unverified
+short_marking,XTAI,Short selling regulated in Taiwan,not fetched,unverified
+short_marking,ALL,DESK POLICY: any SELL vs SELL_SHORT mismarking is a compliance-relevant break in every market in scope,"Desk policy (Phase 3 definitions, section 6)",policy

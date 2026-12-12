@@ -1,0 +1,5 @@
+exchange_mic,cycle_days,source,status,note
+XHKG,2,"HKEX Settlement page https://www.hkex.com.hk/Services/Settlement-and-Depository/Settlement (Exchange Trades settled on T+2); HKEX T+1 page: Hong Kong operates on T+2, T+1 targeted for 2H 2028",verified,"read via a fetch summary, not verbatim"
+XTKS,2,JPX equities trading pages (returned 403 when checked 2026-12-11),unverified,
+XKRX,2,KRX English pages (404/403 when checked 2026-12-11),unverified,
+XTAI,2,TWSE trading page https://www.twse.com.tw/en/page/products/trading/introduce.html: block trades settle on the second business day 'same with the regular trading',unverified,"regular-trade cycle inferred from the block-trade text, read via a fetch summary"

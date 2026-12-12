@@ -36,6 +36,15 @@ def build(db_path=DEFAULT_DB, band_pct=DEFAULT_BAND_PCT):
                     [os.path.join(sim, fname)])
     con.execute("INSERT INTO brokers SELECT * FROM read_csv(?, header=true, all_varchar=true)",
                 [os.path.join(PACKAGE_DIR, "execution", "brokers.csv")])
+    for table in ("market_holidays", "calendar_coverage", "settlement_cycles", "currencies", "regulatory_notes"):
+        con.execute(f"INSERT INTO {table} SELECT * FROM read_csv(?, header=true, all_varchar=true)",
+                    [os.path.join(REFDATA, f"{table}.csv")])
+    con.execute("INSERT INTO commission_schedule SELECT * FROM read_csv(?, header=true, all_varchar=true)",
+                [os.path.join(PACKAGE_DIR, "recon", "commission_schedule.csv")])
+    con.executemany("INSERT INTO desk_config VALUES (?, ?, ?)", [
+        ["recon_price_dp", "4", "Reconciliation: prices compared after rounding to this many decimals (DEFINITIONS.md s.3)"],
+        ["recon_commission_tolerance_minor_units", "1",
+         "Reconciliation: commission break only if the difference exceeds this many minor currency units"]])
     con.execute("INSERT INTO desk_config VALUES (?, ?, ?)",
                 ["fat_finger_band_pct", str(float(band_pct)),
                  "Desk policy: max % a limit price may be from the reference price where the exchange sets no daily limit (HK, AU, US)"])

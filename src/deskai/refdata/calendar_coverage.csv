@@ -1,0 +1,5 @@
+exchange_mic,from_date,to_date,source,status,note
+XHKG,2027-01-01,2027-12-31,HKEX circular CT/077/26 dated 2026-06-01 'Hong Kong Securities Market Holiday Schedule for Year 2027' (SEHK_CT_077_2026Jun01162846),verified,
+XTKS,2027-01-01,2027-12-31,Cabinet Office national holidays 2027 https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html (matches syukujitsu.csv); JPX markets close on national holidays; plus JPX year-end closure,verified,2027-12-31 year-end closure unverified
+XTAI,2027-01-01,2027-12-31,TWSE 2027 market open/closed dates https://www.twse.com.tw/rwd/zh/holidaySchedule/holidaySchedule?date=20270101&response=json (116年市場開休市日期),verified,
+XKRX,2027-01-01,2027-02-28,Korean 2027 holidays per Korea AeroSpace Administration 2027 calendar guidelines as reported by SE Daily 2026-06-29; KRX 2027 market calendar not published/fetchable; coverage limited to the dates found,unverified,
