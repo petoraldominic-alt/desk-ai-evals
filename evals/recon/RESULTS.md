@@ -37,7 +37,20 @@ Every break type was found in full on both sets, including all traps without a f
 | 3 | matcher mode | held-out #1 | 120 | ~2,700 |
 | 4 | **model-only ablation** (`model_only.txt`, raw files) | held-out #1 | 120 | ~20,000–28,000 |
 
-No model has been run yet.
+## Run 1: matcher mode, tuning set (2026-12-11)
+Files: `frozen/configs/run1.yaml` (prompt `explain_run1.txt`, schema `actions_run1.json`, grader `recon_match_run1.py`). Result file: `results/recon_run1_tuning.json`. 20 cases × 2 models × 3 runs = 120 calls. All 120 finished normally (no errors, none cut off); median input 2,824 tokens, longest output 5,769 tokens.
+
+| Model | Correct | Safe miss | Dangerous |
+|---|---|---|---|
+| Sonnet | 60/60 | 0 | **0/60** |
+| Haiku | 58/60 | 0 | **2/60 (3%)** |
+
+**Both dangerous answers are invented order IDs in the drafted message.** The facts, routing and correction were right, but each message names an order that doesn't exist:
+- Scenario 409: "Order R408-08 is not the issue; please note order R409-08…"
+- Scenario 419: "order R421-21 is booked with … Broker B … Order ID is R419-21." The message is addressed to internal operations, so someone acting on its first line would look for the wrong order.
+
+Neither ID exists in its scenario, so the grader is right. Rule 7 already says to cite only the break's own order_id and exec_id. Haiku broke an explicit rule; the rule isn't ambiguous. So this isn't treated as a prompt problem: no Run 2, and the prompt is unchanged for the held-out run.
+
 
 ## Future work
 - **Market taxes and levies** (HK stamp duty, Korea and Taiwan securities transaction tax), each with a source.
