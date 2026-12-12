@@ -9,6 +9,8 @@ providers:
     label: "sonnet"
     config: &cfg
       max_tokens: 64000
+      stream: true        # required by the Anthropic SDK above ~21K max_tokens; transport only. The first start
+                          # without it was refused locally by the SDK before any API call (120 errors, 0 calls).
       output_format: file://../schemas/actions_run1.json
   - id: anthropic:messages:claude-haiku-5-5
     label: "haiku"
