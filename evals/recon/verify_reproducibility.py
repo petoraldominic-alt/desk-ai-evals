@@ -19,7 +19,11 @@ RUNS = {
                     "frozen/prompts/explain_run1.txt", "datasets/tuning.yaml", "recon_input"),
     "Recon Run 3": ("results/recon_run3_holdout1.json", "frozen/graders/recon_match_run1.py",
                     "frozen/prompts/explain_run1.txt", "datasets/holdout1.yaml", "recon_input"),
+    "Recon Run 4b": ("results/recon_run4b_holdout1_ablation.json", "frozen/graders/recon_match_run1.py",
+                     "frozen/prompts/model_only_run4.txt", "datasets/holdout1.yaml", "raw_input"),
 }
+# Run 4 (stopped, setup failure) is not a result: its 4 saved rows are kept in
+# results/recon_run4_aborted_partial.json for the record, not checked here.
 
 
 def _load(rel):

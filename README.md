@@ -1,6 +1,6 @@
 # Desk AI Evals
 
-[![CI](https://github.com/petoraldominic-alt/desk-ai-evals/actions/workflows/ci.yml/badge.svg)](https://github.com/petoraldominic-alt/desk-ai-evals/actions/workflows/ci.yml) *CI runs the unit tests, the oracle self-check on every test set, the reproduction checks for every recorded run (order intake Runs 1–7, TCA Runs 1–7) and the reconciliation matcher check, all offline with no API key.*
+[![CI](https://github.com/petoraldominic-alt/desk-ai-evals/actions/workflows/ci.yml/badge.svg)](https://github.com/petoraldominic-alt/desk-ai-evals/actions/workflows/ci.yml) *CI runs the unit tests, the oracle self-check on every test set, the reproduction checks for every recorded run (order intake Runs 1–7, TCA Runs 1–7, reconciliation Runs 1, 3, 4b) and the reconciliation matcher check, all offline with no API key.*
 
 **Can an LLM turn a PM's free-text instruction into an order ticket without ever sending a wrong order?**
 Claude Sonnet 5.5 and Haiku 5.5 were tested on 80 held-out Asia order instructions across four adversarial sets (never used for tuning), 3 runs each, with and without a deterministic pre-trade validator.
@@ -37,7 +37,7 @@ Full run-by-run log, eval IDs and failure analysis: [**evals/intake/RESULTS.md**
 | Order intake: [`src/deskai/intake/`](src/deskai/intake/), evals in [`evals/intake/`](evals/intake/) | PM free-text instruction → structured order ticket | 7 runs recorded: 4 held-out sets, validator v2 with a securities master, injection hardening |
 | Execution + TCA: [`src/deskai/marketsim/`](src/deskai/marketsim/), [`execution/`](src/deskai/execution/), [`tca/`](src/deskai/tca/); evals in [`evals/tca/`](evals/tca/) | Simulated VWAP/TWAP/POV/close fills → implementation shortfall, VWAP and close slippage, broker and algo rankings → AI commentary graded against the computed numbers | 6 runs recorded; held-out #2 (final system): **0/60 dangerous** for both models; held-out #1 (baseline): 1/60 each |
 | `positioning/` | Short interest + ownership data → PM positioning view | planned |
-| Reconciliation: [`src/deskai/recon/`](src/deskai/recon/); evals in [`evals/recon/`](evals/recon/) | Executions vs. our blotter vs. broker files (three-way) → breaks found by code → AI explains each break and drafts the correction message | built; matcher 120/120 tuning, 114/114 held-out, 0 false alarms; **no model run yet** |
+| Reconciliation: [`src/deskai/recon/`](src/deskai/recon/); evals in [`evals/recon/`](evals/recon/) | Executions vs. our blotter vs. broker files (three-way) → breaks found by code → AI explains each break and drafts the correction message | held-out #1, dangerous: **Sonnet 1/60, Haiku 0/60** (matcher mode) vs. **9/60 each** (model only) |
 
 ## Execution and TCA (Phase 2, in progress)
 
@@ -64,7 +64,22 @@ Code computes every number; the AI only writes the commentary, and a determinist
 
     Full log and failure analysis: [**evals/tca/RESULTS.md**](evals/tca/RESULTS.md)
 
-## Reconciliation (Phase 3, in progress)
+## Reconciliation (Phase 3)
+
+**Held-out #1** (20 SYNTHETIC trading days, 114 planted breaks, 3 runs each; as run):
+
+| | Sonnet dangerous | Haiku dangerous |
+|---|---|---|
+| **Matcher mode:** code finds the breaks, AI explains, routes and drafts the message | **1/60** | **0/60** |
+| **Model only:** AI gets the raw files and does everything | **9/60** | **9/60** |
+
+**Finding:** both modes reported every planted break, so the matcher's value isn't detection; it's getting each break right.
+- **Without the matcher**, the models blamed the wrong side, which would have had a broker "fix" a correct record, including re-marking a long sale as a short sale. They also invented small breaks and reported side-break cash impacts with the wrong sign.
+- **Model-only also cost 4–7 times as much** in tokens and time per call.
+- **With the matcher, the only failure left (3 of 240 answers across tuning and held-out)** is an invented order ID in a drafted message. Code could fill in those IDs.
+- **Caveat:** the matcher's own 100% is weak evidence, because it and the break generator implement the same definitions. Details, examples and 3 answers that may be grader strictness: [`evals/recon/RESULTS.md`](evals/recon/RESULTS.md).
+
+**How it works:**
 
 Code does the matching; the AI does the explaining. A three-way reconciliation compares our blotter and each broker's file with the execution reports. The executions are the truth, so code knows which side to fix.
 
@@ -78,7 +93,7 @@ Code does the matching; the AI does the explaining. A three-way reconciliation c
 - **The AI's job:** for each break, give the explanation, the cash impact in local currency (computed by code, quoted by the AI), the recipient and the correction, and draft a message.
   - **Recipients:** the broker's sales trader for execution breaks, the broker's middle office for settlement and commission breaks, and internal operations for our own errors.
   - **Dangerous:** a wrong explanation, or an instruction that would fix the wrong trade, including messaging a broker about our own booking error.
-- **Model-only ablation:** the AI gets the raw files and must find the breaks itself, showing why code should do the matching.
+- **Model-only ablation:** the AI gets the raw files and must find the breaks itself (results above).
 - **Definitions** (written before any code): [`evals/recon/DEFINITIONS.md`](evals/recon/DEFINITIONS.md). Results log: [`evals/recon/RESULTS.md`](evals/recon/RESULTS.md)
 
 ## Order handling
