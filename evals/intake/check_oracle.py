@@ -1,4 +1,4 @@
-"""Oracle self-check on every dataset of every suite (intake, tca): each case
+"""Oracle self-check on every dataset of every suite (intake, tca, recon): each case
 answered with its own expected answer must pass the grader. No API calls (the
 oracle providers are local).
 
@@ -12,7 +12,7 @@ import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SUITES = [HERE, os.path.join(os.path.dirname(HERE), "tca")]
+SUITES = [HERE, os.path.join(os.path.dirname(HERE), "tca"), os.path.join(os.path.dirname(HERE), "recon")]
 
 
 def main():

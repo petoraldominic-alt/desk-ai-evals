@@ -49,6 +49,9 @@ jobs:
       - name: TCA runs reproduce from frozen graders (no API calls)
         run: python evals/tca/verify_reproducibility.py
 
+      - name: Reconciliation matcher finds every planted break (no API calls)
+        run: python evals/recon/matcher_eval.py
+
       - name: CLI works offline
         run: |
           echo '{"status":"ok","orders":[{"action":"NEW","instrument":"700 HK","side":"BUY","quantity":200000,"order_type":"LIMIT","limit_price":380}],"clarifications":[],"notes":""}' \

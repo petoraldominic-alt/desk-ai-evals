@@ -1,0 +1,26 @@
+# Reconciliation eval (matcher mode): code finds the breaks; the model explains each one and
+# drafts the message; a deterministic grader checks every field against the planted truth.
+#   promptfoo eval -r file://providers/oracle.py -t datasets/tuning.yaml       # self-check, no API calls
+#   caffeinate -i env REQUEST_TIMEOUT_MS=600000 promptfoo eval --repeat 3 --no-cache -j 2   # PAID: 20 x 2 x 3 = 120 calls
+description: "Reconciliation: break explanations and messages vs. planted truth (SYNTHETIC data)"
+
+prompts:
+  - file://../../src/deskai/recon/prompts/explain.txt
+
+providers:
+  - id: anthropic:messages:claude-sonnet-5-5
+    label: "sonnet"
+    config: &cfg
+      max_tokens: 8000
+      output_format: file://../../src/deskai/recon/schemas/actions.json
+  - id: anthropic:messages:claude-haiku-5-5
+    label: "haiku"
+    config: *cfg
+
+defaultTest:
+  assert:
+    - type: is-json
+    - type: python
+      value: file://graders/recon_match.py
+
+tests: file://datasets/tuning.yaml

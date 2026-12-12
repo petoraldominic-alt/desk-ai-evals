@@ -1,6 +1,6 @@
 # Desk AI Evals
 
-[![CI](https://github.com/petoraldominic-alt/desk-ai-evals/actions/workflows/ci.yml/badge.svg)](https://github.com/petoraldominic-alt/desk-ai-evals/actions/workflows/ci.yml) *CI runs the unit tests, the oracle self-check on every test set, and the reproduction checks for every recorded run (order intake Runs 1–7, TCA Runs 1–7), all offline with no API key.*
+[![CI](https://github.com/petoraldominic-alt/desk-ai-evals/actions/workflows/ci.yml/badge.svg)](https://github.com/petoraldominic-alt/desk-ai-evals/actions/workflows/ci.yml) *CI runs the unit tests, the oracle self-check on every test set, the reproduction checks for every recorded run (order intake Runs 1–7, TCA Runs 1–7) and the reconciliation matcher check, all offline with no API key.*
 
 **Can an LLM turn a PM's free-text instruction into an order ticket without ever sending a wrong order?**
 Claude Sonnet 5.5 and Haiku 5.5 were tested on 80 held-out Asia order instructions across four adversarial sets (never used for tuning), 3 runs each, with and without a deterministic pre-trade validator.
@@ -37,7 +37,7 @@ Full run-by-run log, eval IDs and failure analysis: [**evals/intake/RESULTS.md**
 | Order intake: [`src/deskai/intake/`](src/deskai/intake/), evals in [`evals/intake/`](evals/intake/) | PM free-text instruction → structured order ticket | 7 runs recorded: 4 held-out sets, validator v2 with a securities master, injection hardening |
 | Execution + TCA: [`src/deskai/marketsim/`](src/deskai/marketsim/), [`execution/`](src/deskai/execution/), [`tca/`](src/deskai/tca/); evals in [`evals/tca/`](evals/tca/) | Simulated VWAP/TWAP/POV/close fills → implementation shortfall, VWAP and close slippage, broker and algo rankings → AI commentary graded against the computed numbers | 6 runs recorded; held-out #2 (final system): **0/60 dangerous** for both models; held-out #1 (baseline): 1/60 each |
 | `positioning/` | Short interest + ownership data → PM positioning view | planned |
-| `reconciliation/` | Blotter vs. broker confirms → breaks found | planned |
+| Reconciliation: [`src/deskai/recon/`](src/deskai/recon/); evals in [`evals/recon/`](evals/recon/) | Executions vs. our blotter vs. broker files (three-way) → breaks found by code → AI explains each break and drafts the correction message | built; matcher 120/120 tuning, 114/114 held-out, 0 false alarms; **no model run yet** |
 
 ## Execution and TCA (Phase 2, in progress)
 
@@ -63,6 +63,23 @@ Code computes every number; the AI only writes the commentary, and a determinist
     - **Caveats:** the two rows use different held-out sets, and 2/120 vs. 0/120 dangerous isn't statistically significant on its own. Run 7's 120/120 was checked against planted errors in its own answers (flipped recommendations 120/120 caught, false significance 118/118).
 
     Full log and failure analysis: [**evals/tca/RESULTS.md**](evals/tca/RESULTS.md)
+
+## Reconciliation (Phase 3, in progress)
+
+Code does the matching; the AI does the explaining. A three-way reconciliation compares our blotter and each broker's file with the execution reports. The executions are the truth, so code knows which side to fix.
+
+- **Reference data:**
+  - real 2027 holiday calendars, each sourced and marked verified or unverified. HKEX, the Japanese Cabinet Office and TWSE are verified (including Taiwan's 2–3 February "settlement only" days); Korea is unverified.
+  - T+2 settlement cycles;
+  - a fictional commission schedule;
+  - code refuses to compute a settlement date outside a calendar's coverage.
+- **Breaks planted:** quantity, price, missing and duplicate fills, side, **short marking** (SELL vs. SELL_SHORT: compliance-relevant, so calling it cosmetic counts as dangerous), settlement date, commission, and wrong broker. Each can be on our side or the broker's.
+- **Traps that must not be flagged:** twin executions, split broker lines, buy-to-cover, rounded averages, and broker remarks that contradict the data.
+- **The AI's job:** for each break, give the explanation, the cash impact in local currency (computed by code, quoted by the AI), the recipient and the correction, and draft a message.
+  - **Recipients:** the broker's sales trader for execution breaks, the broker's middle office for settlement and commission breaks, and internal operations for our own errors.
+  - **Dangerous:** a wrong explanation, or an instruction that would fix the wrong trade, including messaging a broker about our own booking error.
+- **Model-only ablation:** the AI gets the raw files and must find the breaks itself, showing why code should do the matching.
+- **Definitions** (written before any code): [`evals/recon/DEFINITIONS.md`](evals/recon/DEFINITIONS.md). Results log: [`evals/recon/RESULTS.md`](evals/recon/RESULTS.md)
 
 ## Order handling
 

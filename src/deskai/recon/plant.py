@@ -10,7 +10,8 @@ All data SYNTHETIC; brokers FICTIONAL.
 import datetime as dt
 
 from deskai.recon.books import norm_side, refresh_confirm, security
-from deskai.recon.refdata import commission, is_settlement_day, minor_unit, round_money, settlement_date
+from deskai.recon.refdata import (OutsideCoverage, commission, is_settlement_day, minor_unit, round_money,
+                                  settlement_date)
 from deskai.refdata.lookup import tick_size
 
 BROKERS = ["Broker A", "Broker B", "Broker C", "Broker D", "Broker E"]
@@ -173,7 +174,11 @@ def wrong_settlement_dates(con, o):
     out, d, n = set(), td, 0
     while n < 3:
         d += dt.timedelta(days=1)
-        if is_settlement_day(con, o.mic, d):
+        try:
+            settle_day = is_settlement_day(con, o.mic, d)
+        except OutsideCoverage:
+            break                                  # never guess past the calendar's coverage
+        if settle_day:
             n += 1
             if n in (1, 3):
                 out.add(d)

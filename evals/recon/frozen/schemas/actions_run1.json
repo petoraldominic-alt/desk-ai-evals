@@ -1,0 +1,44 @@
+{
+  "type": "json_schema",
+  "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["breaks", "summary"],
+    "properties": {
+      "breaks": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["order_id", "exec_id", "break_type", "wrong_side", "our_value", "broker_value", "correct_value",
+                       "currency", "cash_impact_local", "compliance_relevant", "explanation", "recipient",
+                       "counterparty", "correction", "message"],
+          "properties": {
+            "order_id": {"type": "string"},
+            "exec_id": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+            "break_type": {"type": "string", "enum": ["quantity", "price", "missing_fill", "duplicate_fill", "side",
+                                                      "short_marking", "settlement_date", "commission", "wrong_broker"]},
+            "wrong_side": {"type": "string", "enum": ["broker", "internal"]},
+            "our_value": {"type": "string"},
+            "broker_value": {"type": "string"},
+            "correct_value": {"type": "string"},
+            "currency": {"type": "string"},
+            "cash_impact_local": {"type": "number"},
+            "compliance_relevant": {"type": "boolean"},
+            "explanation": {"type": "string"},
+            "recipient": {"type": "string", "enum": ["broker_sales_trader", "broker_middle_office", "internal_operations"]},
+            "counterparty": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+            "correction": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["field", "from", "to"],
+              "properties": {"field": {"type": "string"}, "from": {"type": "string"}, "to": {"type": "string"}}
+            },
+            "message": {"type": "string"}
+          }
+        }
+      },
+      "summary": {"type": "string"}
+    }
+  }
+}

@@ -1,0 +1,26 @@
+# Reconciliation eval, MODEL-ONLY ABLATION: the model gets the raw files and must find the breaks itself,
+# then explain them; the same deterministic grader checks every field against the planted truth.
+#   promptfoo eval -r file://providers/oracle.py -c promptfooconfig_ablation.yaml -t datasets/tuning.yaml   # self-check, no API calls
+#   caffeinate -i env REQUEST_TIMEOUT_MS=600000 promptfoo eval -c promptfooconfig_ablation.yaml -t datasets/holdout1.yaml --repeat 3 --no-cache -j 2   # PAID: 20 x 2 x 3 = 120 calls
+description: "Reconciliation MODEL-ONLY ablation: break explanations and messages vs. planted truth (SYNTHETIC data)"
+
+prompts:
+  - file://../../src/deskai/recon/prompts/model_only.txt
+
+providers:
+  - id: anthropic:messages:claude-sonnet-5-5
+    label: "sonnet"
+    config: &cfg
+      max_tokens: 16000   # raw files are ~20-28K input tokens; finding breaks needs more reasoning (TCA Run 1 lesson)
+      output_format: file://../../src/deskai/recon/schemas/actions.json
+  - id: anthropic:messages:claude-haiku-5-5
+    label: "haiku"
+    config: *cfg
+
+defaultTest:
+  assert:
+    - type: is-json
+    - type: python
+      value: file://graders/recon_match.py
+
+tests: file://datasets/holdout1.yaml
