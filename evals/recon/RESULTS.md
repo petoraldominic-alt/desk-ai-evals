@@ -65,6 +65,18 @@ Files: `frozen/configs/run3.yaml`, which uses the same prompt, schema and grader
 **Across Runs 1 and 3, all 3 dangerous answers out of 240 are the same failure: a made-up order ID in the drafted message.** The made-up IDs look like real ones with one part swapped (R408-08, R421-21, R519-19). No answer got a fact, a side, a routing or a correction wrong.
 - **Possible fix:** code fills in the message's references instead of the model typing them. This isn't applied, because it would need a new held-out set to measure.
 
+## Run 4 (model-only ablation, held-out #1): STOPPED, setup failure, not a result (2026-12-11)
+Files: `frozen/configs/run4.yaml` (prompt `model_only_run4.txt`, output limit max_tokens 16,000). It was stopped about 3 minutes in, under the stop rule on cut-off calls. promptfoo saved 4 calls (the first scenario, 500, two repeats per model); one or two more were in flight when it was stopped and weren't saved. Those 4 rows were exported from promptfoo's local database to `results/recon_run4_aborted_partial.json`.
+
+| Call | Model | Ended because | Output tokens | Graded |
+|---|---|---|---|---|
+| 1 | Haiku | **hit the limit** (`length`) | 16,000 | nothing came back |
+| 2 | Sonnet | finished (`stop`) | 12,742 | correct |
+| 3 | Haiku | **hit the limit** (`length`) | 16,000 | nothing came back |
+| 4 | Sonnet | finished (`stop`) | 11,096 | correct |
+
+Each call had 19,723 input tokens. The 16,000-token limit was accepted (both models allow up to 128,000), but **Haiku's reasoning used up the whole budget before any answer, and Sonnet used 70–80% of it.** This is the same failure as TCA Run 1. These rows aren't scored as a result. A rerun needs a higher limit, which is Dom's decision; the frozen Run 4 config stays as it ran.
+
 ## Future work
 - **Market taxes and levies** (HK stamp duty, Korea and Taiwan securities transaction tax), each with a source.
 - **Verifying the unverified reference data** once the official pages can be read: JPX's year-end closure, KRX's 2027 calendar, the settlement cycles for Japan, Korea and Taiwan, currency minor units, and the short-selling rule texts.
