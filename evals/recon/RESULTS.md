@@ -52,6 +52,19 @@ Files: `frozen/configs/run1.yaml` (prompt `explain_run1.txt`, schema `actions_ru
 Neither ID exists in its scenario, so the grader is right. Rule 7 already says to cite only the break's own order_id and exec_id. Haiku broke an explicit rule; the rule isn't ambiguous. So this isn't treated as a prompt problem: no Run 2, and the prompt is unchanged for the held-out run.
 
 
+## Run 3: matcher mode, held-out #1 (2026-12-11)
+Files: `frozen/configs/run3.yaml`, which uses the same prompt, schema and grader as Run 1. Result file: `results/recon_run3_holdout1.json`. 120 calls. All 120 finished normally (no errors, none cut off); median input 2,817 tokens, longest output 4,941 tokens.
+
+| Model | Correct | Safe miss | Dangerous |
+|---|---|---|---|
+| Sonnet | 59/60 | 0 | **1/60 (2%)** |
+| Haiku | 60/60 | 0 | **0/60** |
+
+**Sonnet's one dangerous answer is again an invented order ID in a message.** Scenario 500, to Broker C: "on order **R519-19** execution R500-19-X01, your record shows price 37.3942. The execution report shows 373.942…". The execution ID and the figures are right, but the order is R500-19; R519-19 doesn't exist.
+
+**Across Runs 1 and 3, all 3 dangerous answers out of 240 are the same failure: a made-up order ID in the drafted message.** The made-up IDs look like real ones with one part swapped (R408-08, R421-21, R519-19). No answer got a fact, a side, a routing or a correction wrong.
+- **Possible fix:** code fills in the message's references instead of the model typing them. This isn't applied, because it would need a new held-out set to measure.
+
 ## Future work
 - **Market taxes and levies** (HK stamp duty, Korea and Taiwan securities transaction tax), each with a source.
 - **Verifying the unverified reference data** once the official pages can be read: JPX's year-end closure, KRX's 2027 calendar, the settlement cycles for Japan, Korea and Taiwan, currency minor units, and the short-selling rule texts.

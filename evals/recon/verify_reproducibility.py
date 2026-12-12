@@ -17,6 +17,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 RUNS = {
     "Recon Run 1": ("results/recon_run1_tuning.json", "frozen/graders/recon_match_run1.py",
                     "frozen/prompts/explain_run1.txt", "datasets/tuning.yaml", "recon_input"),
+    "Recon Run 3": ("results/recon_run3_holdout1.json", "frozen/graders/recon_match_run1.py",
+                    "frozen/prompts/explain_run1.txt", "datasets/holdout1.yaml", "recon_input"),
 }
 
 
