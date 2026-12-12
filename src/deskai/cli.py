@@ -8,6 +8,7 @@
     deskai execute "Buy 200k 700 HK VWAP" --ticket t.json --broker "Broker B" --date 2027-01-04
         # validate the ticket, then fill it against SYNTHETIC bars (no API call)
     deskai tca --by broker                                     # costs per order and broker ranking
+    deskai recon --date 2027-01-04                             # blotter + broker files vs. executions: breaks (code)
 
 Exit codes: 0 = the order would be sent, 2 = the ticket needs clarification
 (nothing sent), 1 = error.
@@ -178,6 +179,37 @@ def tca_cmd(args):
     return 0
 
 
+def recon_cmd(args):
+    import datetime as dt
+
+    from deskai.recon.books import build_books
+    from deskai.recon.matcher import find_breaks, store
+
+    con = _desk_db(args.db)
+    date = dt.date.fromisoformat(args.date)
+    ids = [r[0] for r in con.execute("SELECT order_id FROM blotter_orders WHERE trade_date = ? ORDER BY order_id",
+                                     [date]).fetchall()]
+    if not ids or args.rebuild:              # first run for this date: book it (clean) from the executions
+        ids = build_books(con, date)
+    if not ids:
+        print(f"No filled orders on {date}: run deskai execute first.")
+        return 1
+    breaks = find_breaks(con, date)
+    store(con, breaks)
+    if args.json:
+        print(json.dumps({"trade_date": str(date), "orders": len(ids), "breaks": breaks}, indent=2, default=str))
+        return 0
+    print(f"{date}: {len(ids)} orders reconciled (blotter and broker files vs. executions; SYNTHETIC)")
+    if not breaks:
+        print("No breaks.")
+    for b in breaks:
+        print(f"  {b['order_id']:16s} {b['exec_id'] or '':20s} {b['break_type']:15s} wrong: {b['wrong_side']:8s} "
+              f"ours {b['our_value']} / broker {b['broker_value']} / correct {b['correct_value']}  "
+              f"impact {b['cash_impact_local']:+,.2f} {b['currency']}  -> {b['recipient']}"
+              + (" (compliance)" if b["compliance_relevant"] else ""))
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="deskai", description="Execution-desk tools, measured by evals.")
     sub = ap.add_subparsers(dest="command", required=True)
@@ -200,12 +232,19 @@ def main(argv=None):
     t.add_argument("--metric", default="is_bps", choices=["is_bps", "vs_vwap_bps", "vs_close_bps"])
     t.add_argument("--db")
     t.add_argument("--json", action="store_true")
+    r = sub.add_parser("recon", help="reconcile the blotter and broker files against the executions (code, no API call)")
+    r.add_argument("--date", required=True, help="trade date (YYYY-MM-DD)")
+    r.add_argument("--db")
+    r.add_argument("--json", action="store_true")
+    r.add_argument("--rebuild", action="store_true", help="re-book the blotter and broker files from the executions (clean)")
     args = ap.parse_args(argv)
     try:
         if args.command == "execute":
             return execute_cmd(args)
         if args.command == "tca":
             return tca_cmd(args)
+        if args.command == "recon":
+            return recon_cmd(args)
         return intake(args)
     except RuntimeError as e:  # API errors
         print(f"error: {e}", file=sys.stderr)

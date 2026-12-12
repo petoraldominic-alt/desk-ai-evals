@@ -226,3 +226,19 @@ CREATE TABLE broker_confirms (
     currency        VARCHAR NOT NULL,
     remark          VARCHAR
 );
+CREATE TABLE recon_breaks (          -- the matcher's output (code), one row per break
+    trade_date        DATE NOT NULL,
+    order_id          VARCHAR NOT NULL,
+    exec_id           VARCHAR,
+    break_type        VARCHAR NOT NULL,
+    wrong_side        VARCHAR NOT NULL CHECK (wrong_side IN ('broker', 'internal')),
+    field             VARCHAR NOT NULL,
+    our_value         VARCHAR NOT NULL,
+    broker_value      VARCHAR NOT NULL,
+    correct_value     VARCHAR NOT NULL,
+    currency          VARCHAR NOT NULL,
+    cash_impact_local DOUBLE NOT NULL,
+    compliance_relevant BOOLEAN NOT NULL,
+    recipient         VARCHAR NOT NULL,
+    counterparty      VARCHAR
+);

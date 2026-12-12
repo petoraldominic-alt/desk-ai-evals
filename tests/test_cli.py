@@ -125,3 +125,26 @@ def test_execute_refuses_a_rejected_ticket(capsys, ticket_file, tmp_path):
 def test_tca_with_no_orders(capsys, tmp_path):
     code, out = run(capsys, "tca", "--db", str(tmp_path / "empty.duckdb"))
     assert code == 1 and "No orders" in out
+
+
+def test_recon_clean_then_finds_a_planted_break(capsys, ticket_file, tmp_path):
+    import duckdb
+    db = str(tmp_path / "desk.duckdb")
+    f = ticket_file(VWAP_TICKET)
+    code, _ = run(capsys, "execute", "Buy 200k 700 HK VWAP, max 10% of volume", "--ticket", f,
+                  "--broker", "Broker B", "--db", db, "--date", "2027-02-04")
+    assert code == 0
+    code, out = run(capsys, "recon", "--date", "2027-02-04", "--db", db)
+    assert code == 0 and "1 orders reconciled" in out and "No breaks." in out
+    con = duckdb.connect(db)
+    con.execute("UPDATE broker_confirms SET settlement_date = '2027-02-08'")   # ignores HK's 8-9 Feb holidays
+    con.close()
+    code, out = run(capsys, "recon", "--date", "2027-02-04", "--db", db, "--json")
+    b = json.loads(out)["breaks"]
+    assert [(x["break_type"], x["broker_value"], x["correct_value"], x["recipient"]) for x in b] == \
+        [("settlement_date", "2027-02-08", "2027-02-10", "broker_middle_office")]
+
+
+def test_recon_with_no_orders(capsys, tmp_path):
+    code, out = run(capsys, "recon", "--date", "2027-02-04", "--db", str(tmp_path / "empty.duckdb"))
+    assert code == 1 and "No filled orders" in out

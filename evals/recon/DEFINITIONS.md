@@ -48,7 +48,7 @@ For each field, the correct value comes from one place:
 - **Split execution lines:** a broker may report one execution as several lines with the same `exec_id` and different `line_no`. The lines are summed. It's no break if the summed quantity and the volume-weighted price match.
 - **Twin executions:** two executions with different `exec_id`s are never duplicates, even if quantity, price and time are identical.
 - **BUY vs. BUY_TO_COVER:** brokers and exchanges report a buy to cover as BUY. They're the same side, and the difference is never a break.
-- **Rounding:** a broker average price shown to fewer decimals than ours is compared at 4 decimal places.
+- **Rounding:** average prices are never compared (the execution lines are), so a broker average shown rounded to fewer decimals (e.g. 2) is not a break.
 
 ## 4. Settlement days
 
@@ -115,13 +115,21 @@ Our cash paid on an order: **pay = s × gross + commission**. Here s = +1 for BU
 | broker | settlement_date, commission | `broker_middle_office` of the executing broker |
 | internal | any | `internal_operations` (no message to any broker) |
 
-The correction is the field, its value on the wrong side ("from") and the correct value ("to"):
+The correction is the field, its value on the wrong side ("from") and the correct value ("to"). All values are strings:
+- quantities as whole numbers;
+- prices as in the data;
+- money in the currency's minor unit;
+- dates as YYYY-MM-DD;
+- sides as BUY / SELL / SELL_SHORT;
+- for missing and duplicate fills, the number of times the execution is booked.
+
+`our_value` and `broker_value` use the same encoding.
 
 | `break_type` | field | from → to |
 |---|---|---|
 | quantity, price | `quantity` / `price` of the `exec_id` | wrong → correct |
-| missing_fill | `exec_id` | absent → add the execution (quantity, price) |
-| duplicate_fill | `exec_id` | duplicate → remove one copy |
+| missing_fill | `exec_id` | booked count "0" → "1" (add the execution) |
+| duplicate_fill | `exec_id` | booked count "2" → "1" (remove one copy) |
 | side, short_marking | `side` | wrong → correct |
 | settlement_date | `settlement_date` | wrong → correct |
 | commission | `commission` | wrong → correct |
